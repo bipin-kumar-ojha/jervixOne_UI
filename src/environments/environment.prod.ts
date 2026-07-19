@@ -1,4 +1,4 @@
 export const environment = {
   production: true,
-  apiBaseUrl: 'https://your-production-api-url.com/api/v1'
+  apiBaseUrl: 'https://api.jervix.com/api/v1'
 };
