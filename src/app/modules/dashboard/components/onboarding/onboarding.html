@@ -1,0 +1,181 @@
+<div class="onboarding">
+  <header class="onboarding__header">
+    <div class="onboarding__header-brand">
+      <div class="onboarding__header-mark">
+        <img src="/images/logo-white.png" alt="Jervix One" />
+      </div>
+      <span class="onboarding__header-logo">Jervix One</span>
+    </div>
+
+    <div class="onboarding__header-badge">
+      <span class="onboarding__header-dot"></span>
+      Account created - activation pending
+    </div>
+  </header>
+
+  <main class="onboarding__main">
+    <div class="onboarding__layout">
+
+      <div class="onboarding__left">
+        <div>
+          <div class="onboarding__success-badge">
+            <div class="onboarding__success-icon">
+              <svg width="26" height="26" viewBox="0 0 28 28" fill="none">
+                <circle cx="14" cy="14" r="13" stroke="#0aab6e" stroke-width="1.2" opacity="0.4"/>
+                <circle cx="14" cy="14" r="10" fill="rgba(10,171,110,0.12)"/>
+                <path class="onboarding__check" d="M9 14l3.5 3.5 6.5-7"
+                  stroke="#0aab6e" stroke-width="2"
+                  stroke-linecap="round" stroke-linejoin="round"/>
+              </svg>
+            </div>
+            <span>Organization registered successfully</span>
+          </div>
+
+          <h1 class="onboarding__headline">
+            @if (adminName) {
+              Welcome aboard,<br /><span>{{ adminName }}</span>
+            } @else {
+              Welcome to<br /><span>Jervix One</span>
+            }
+          </h1>
+
+          <div class="onboarding__org-pill">
+            <svg width="13" height="13" viewBox="0 0 13 13" fill="none">
+              <rect x="1.5" y="3" width="10" height="8" rx="1.5"
+                stroke="currentColor" stroke-width="1"/>
+              <path d="M4.5 3V2a2 2 0 014 0v1"
+                stroke="currentColor" stroke-width="1" stroke-linecap="round"/>
+            </svg>
+            {{ orgName }}
+          </div>
+
+          <p class="onboarding__subheadline">
+            Your workspace is created. Sign in with your admin credentials and you’ll be guided to activation automatically.
+          </p>
+
+          <button class="onboarding__btn-primary" (click)="goToLogin()">
+            <svg width="16" height="16" viewBox="0 0 16 16" fill="none">
+              <path d="M6 3H3a1 1 0 00-1 1v8a1 1 0 001 1h3M10 11l4-3-4-3M14 8H6"
+                stroke="currentColor" stroke-width="1.4"
+                stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+            Sign in to continue
+          </button>
+        </div>
+
+        <div class="onboarding__status" aria-label="Activation progress">
+          <div class="onboarding__status-top">
+            <span>Progress</span>
+            <strong>Workspace launch</strong>
+          </div>
+          <div class="onboarding__status-meter">
+            <span></span>
+          </div>
+          <div class="onboarding__status-grid">
+            <div>
+              <strong>01</strong>
+              <span>Account created</span>
+            </div>
+            <div>
+              <strong>02</strong>
+              <span>Activation code</span>
+            </div>
+            <div>
+              <strong>03</strong>
+              <span>Dashboard access</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="onboarding__right">
+        <div class="onboarding__next">
+          <div class="onboarding__next-head">
+            <p class="onboarding__next-eyebrow">What happens next</p>
+            <h2>Activate your workspace</h2>
+          </div>
+
+          <div class="onboarding__next-steps">
+
+            <div class="onboarding__next-step">
+              <div class="onboarding__next-num">01</div>
+              <div class="onboarding__next-body">
+                <span class="onboarding__next-label">Check your email</span>
+                <span class="onboarding__next-sub">
+                  Your activation code has been sent to your registered email address
+                </span>
+              </div>
+            </div>
+
+            <div class="onboarding__next-step">
+              <div class="onboarding__next-num">02</div>
+              <div class="onboarding__next-body">
+                <span class="onboarding__next-label">Sign in to your account</span>
+                <span class="onboarding__next-sub">
+                  Use your admin credentials — you will be redirected to the activation page automatically
+                </span>
+              </div>
+            </div>
+
+            <div class="onboarding__next-step">
+              <div class="onboarding__next-num">03</div>
+              <div class="onboarding__next-body">
+                <span class="onboarding__next-label">Enter your activation code</span>
+                <span class="onboarding__next-sub">
+                  Paste the code from your email to activate your workspace and access the dashboard
+                </span>
+              </div>
+            </div>
+
+          </div>
+        </div>
+
+        <div class="onboarding__features">
+          @for (f of features; track f.title) {
+            <div class="onboarding__feature">
+              <div class="onboarding__feature-icon">
+                @if (f.icon === 'shield') {
+                  <svg width="16" height="16" viewBox="0 0 18 18" fill="none">
+                    <path d="M9 1.5L2.5 4v5.5c0 3.6 2.8 6.9 6.5 7.6 3.7-.7 6.5-4 6.5-7.6V4L9 1.5z"
+                      stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/>
+                    <path d="M6 9l2 2 4-4" stroke="currentColor" stroke-width="1.3"
+                      stroke-linecap="round" stroke-linejoin="round"/>
+                  </svg>
+                }
+                @if (f.icon === 'users') {
+                  <svg width="16" height="16" viewBox="0 0 18 18" fill="none">
+                    <circle cx="7" cy="6" r="2.5" stroke="currentColor" stroke-width="1.3"/>
+                    <path d="M2 15c0-2.76 2.24-5 5-5s5 2.24 5 5"
+                      stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/>
+                    <path d="M12 8c1.38 0 2.5 1.12 2.5 2.5M16 15c0-1.93-1.34-3.55-3.15-3.96"
+                      stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/>
+                  </svg>
+                }
+                @if (f.icon === 'chart') {
+                  <svg width="16" height="16" viewBox="0 0 18 18" fill="none">
+                    <rect x="2" y="10" width="3" height="6" rx="1" stroke="currentColor" stroke-width="1.3"/>
+                    <rect x="7.5" y="6" width="3" height="10" rx="1" stroke="currentColor" stroke-width="1.3"/>
+                    <rect x="13" y="2" width="3" height="14" rx="1" stroke="currentColor" stroke-width="1.3"/>
+                  </svg>
+                }
+                @if (f.icon === 'bolt') {
+                  <svg width="16" height="16" viewBox="0 0 18 18" fill="none">
+                    <path d="M10.5 2L4 10h6l-2.5 6L16 8h-6l.5-6z"
+                      stroke="currentColor" stroke-width="1.3"
+                      stroke-linecap="round" stroke-linejoin="round"/>
+                  </svg>
+                }
+              </div>
+              <div class="onboarding__feature-body">
+                <h3 class="onboarding__feature-title">{{ f.title }}</h3>
+                <p class="onboarding__feature-desc">{{ f.desc }}</p>
+              </div>
+            </div>
+          }
+        </div>
+
+      </div>
+    </div>
+  </main>
+
+</div>

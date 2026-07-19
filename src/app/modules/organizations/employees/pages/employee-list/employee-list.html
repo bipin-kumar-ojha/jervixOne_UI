@@ -1,0 +1,107 @@
+<div class="employees">
+  @if (!showAddEmployee()) {
+    <div class="employees__top">
+      <div class="employees__title-group">
+        <div class="employees__logo" aria-hidden="true"><span></span></div>
+
+        <div>
+          <p class="employees__eyebrow">Organization directory</p>
+          <h1>Employee Management</h1>
+          <p>Manage employee records, departments, designations, and workspace access.</p>
+        </div>
+      </div>
+
+      <button class="btn-primary" type="button" (click)="openAddEmployeeModal()">
+        <span aria-hidden="true">+</span>
+        Add Employee
+      </button>
+    </div>
+
+    <div class="employees__stats" aria-label="Employee summary">
+      <div class="stat stat--team">
+        <div class="icon" aria-hidden="true"></div>
+        <div>
+          <p>Total Employees</p>
+          <h3>{{ employees().length }}</h3>
+        </div>
+      </div>
+
+      <div class="stat stat--active">
+        <div class="icon" aria-hidden="true"></div>
+        <div>
+          <p>Active</p>
+          <h3>{{ employees().length - 1 }}</h3>
+        </div>
+      </div>
+
+      <div class="stat stat--inactive">
+        <div class="icon" aria-hidden="true"></div>
+        <div>
+          <p>Inactive</p>
+          <h3>1</h3>
+        </div>
+      </div>
+    </div>
+
+    <div class="employees__filters" aria-label="Employee filters">
+      <label>
+        <span>Search</span>
+        <input type="text" placeholder="Search employees..." />
+      </label>
+
+      <label>
+        <span>Department</span>
+        <select>
+          <option>All Departments</option>
+          <option>Engineering</option>
+          <option>Product</option>
+          <option>Design</option>
+        </select>
+      </label>
+
+      <label>
+        <span>Status</span>
+        <select>
+          <option>All Status</option>
+          <option>Active</option>
+          <option>Inactive</option>
+        </select>
+      </label>
+    </div>
+
+    @if (loading()) {
+      <div class="employees__state">Loading employee records...</div>
+    }
+
+    @if (!loading() && employees().length === 0) {
+      <div class="employees__state">
+        <h3>No employees found</h3>
+        <p>Add your first employee to start building your organization directory.</p>
+      </div>
+    }
+
+    @if (!loading() && employees().length > 0) {
+      <div class="employees__section-header">
+        <div>
+          <h2>Employees</h2>
+          <p>Showing {{ employees().length }} employees</p>
+        </div>
+      </div>
+
+      <div class="employees__grid">
+        @for (emp of employees(); track emp._id) {
+          <app-employee-card
+            [employee]="emp"
+            [departmentName]="getDepartmentName(emp.department)"
+            [designationName]="getDesignationName(emp.designation)"
+            (delete)="deleteEmployee(emp._id)"
+          />
+        }
+      </div>
+    }
+  }
+
+  @if (showAddEmployee()) {
+    <app-employee-create (close)="closeAddEmployeeModal()" (created)="onEmployeeCreated()" />
+  }
+</div>

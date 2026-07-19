@@ -1,0 +1,54 @@
+<div class="employee-card" [routerLink]="['/app/organizations/employees', employee._id]">
+
+  <!-- TOP -->
+  <div class="employee-card__top">
+    <!-- Avatar -->
+    <div class="employee-card__avatar">
+      <img *ngIf="employee.profileImage?.url; else defaultAvatar"
+           [src]="employee.profileImage.url" />
+      <ng-template #defaultAvatar>
+        <div class="avatar-placeholder">
+          {{ employee.name?.charAt(0) }}
+        </div>
+      </ng-template>
+    </div>
+    <!-- Info -->
+    <div class="employee-card__basic">
+      <h3>{{ employee.name }}</h3>
+      <p class="designation">{{ designationName || 'No Designation' }}</p>
+      <span class="tag">{{ departmentName || 'No Department' }}</span>
+    </div>
+  </div>
+
+  <!-- DETAILS -->
+  <div class="employee-card__details">
+    <p>
+      <span class="detail-icon detail-icon--mail" aria-hidden="true"></span>
+      <ng-container *ngIf="employee.officialEmail; else noOfficialEmail">
+        {{ employee.officialEmail }}
+      </ng-container>
+      <ng-template #noOfficialEmail>
+        {{ employee.personalEmail || 'N/A' }}
+      </ng-template>
+    </p>
+    <p>
+      <span class="detail-icon detail-icon--phone" aria-hidden="true"></span>
+      {{ employee.phone || 'N/A' }}
+    </p>
+    <p>
+      <span class="detail-icon detail-icon--calendar" aria-hidden="true"></span>
+      Joined {{ employee.dateOfJoining ? (employee.dateOfJoining | date: 'MMM yyyy') : 'N/A' }}
+    </p>
+    <p>
+      <span [ngClass]="{'status-badge': true, 'active': employee.status === 'Active', 'inactive': employee.status !== 'Active'}">
+        {{ employee.status || 'Active' }}
+      </span>
+    </p>
+  </div>
+
+  <!-- EMPLOYEE ID BOTTOM RIGHT -->
+  <div class="employee-card__id">
+    ID: {{ employee.employeeId || employee._id }}
+  </div>
+
+</div>

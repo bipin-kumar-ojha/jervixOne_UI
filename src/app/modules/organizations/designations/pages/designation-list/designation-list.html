@@ -1,0 +1,94 @@
+<div class="designations">
+  <div class="designations__top">
+    <div class="designations__title-group">
+      <div class="designations__logo" aria-hidden="true"><span></span></div>
+
+      <div>
+        <p class="designations__eyebrow">Role structure</p>
+        <h1>Designations</h1>
+        <p>Manage job positions, descriptions, departments, and staffing structure.</p>
+      </div>
+    </div>
+
+    <button class="btn-primary" type="button" (click)="openAddDesignationModal()">
+      <span aria-hidden="true">+</span>
+      Add Designation
+    </button>
+  </div>
+
+  <div class="designations__stats" aria-label="Designation summary">
+    <div class="stat stat--roles">
+      <div class="icon" aria-hidden="true"></div>
+      <div>
+        <p>Total Designations</p>
+        <h3>{{ designations().length }}</h3>
+      </div>
+    </div>
+
+    <div class="stat stat--filled">
+      <div class="icon" aria-hidden="true"></div>
+      <div>
+        <p>Total Filled Positions</p>
+        <h3>{{ getTotalFilledPositions() }}</h3>
+      </div>
+    </div>
+  </div>
+
+  <div class="designations__filters" aria-label="Designation filters">
+    <label>
+      <span>Search</span>
+      <input type="text" placeholder="Search designations..." (input)="onSearchChange($event)" />
+    </label>
+
+    <label>
+      <span>Department</span>
+      <select (change)="onDepartmentFilterChange($event)">
+        <option value="">All Departments</option>
+        <option value="Engineering">Engineering</option>
+        <option value="Product">Product</option>
+        <option value="Design">Design</option>
+        <option value="Marketing">Marketing</option>
+      </select>
+    </label>
+  </div>
+
+  @if (loading()) {
+    <div class="designations__state">Loading designations...</div>
+  }
+
+  @if (!loading() && filteredDesignations().length === 0) {
+    <div class="designations__state">
+      <h3>No designations found</h3>
+      <p>Create a designation or adjust the filters to view role definitions.</p>
+    </div>
+  }
+
+  @if (!loading() && filteredDesignations().length > 0) {
+    <div class="designations__section-header">
+      <div>
+        <h2>Designations</h2>
+        <p>Showing {{ filteredDesignations().length }} designations</p>
+      </div>
+    </div>
+
+    <div class="designations__grid">
+      @for (des of filteredDesignations(); track des._id) {
+        <app-designation-card
+          [designation]="des"
+          (delete)="deleteDesignation(des._id)"
+          (edit)="openEditDesignationModal(des)"
+        />
+      }
+    </div>
+  }
+
+  @if (showAddDesignation()) {
+    <app-dynamic-form-modal
+      title="{{ isEditMode() ? 'Edit Designation' : 'Add Designation' }}"
+      submitLabel="{{ isEditMode() ? 'Update Designation' : 'Add Designation' }}"
+      [fields]="designationFields"
+      (save)="onDesignationSubmit($event)"
+      (close)="closeAddDesignationModal()"
+    />
+  }
+</div>

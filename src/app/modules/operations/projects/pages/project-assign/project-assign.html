@@ -1,0 +1,109 @@
+<div class="assign-card">
+  <div class="assign-header">
+    <div class="assign-header__copy">
+      <p class="assign-header__eyebrow">Assignment</p>
+      <h2>Assign Project</h2>
+      <span>{{ projectName || 'Selected project' }}</span>
+    </div>
+    <button class="close-btn" type="button" (click)="close()" aria-label="Close assignment form">
+      <span aria-hidden="true"></span>
+    </button>
+  </div>
+
+  <div class="assign-body">
+    <div class="form-group">
+      <label>Assign By</label>
+
+      <div class="radio-group">
+        <label class="radio-option" [class.radio-option--active]="assigneeType === 'all'">
+          <input
+            type="radio"
+            value="all"
+            [(ngModel)]="assigneeType"
+            (change)="onAssigneeTypeChange()" />
+          <span aria-hidden="true"></span>
+          All Employees
+        </label>
+
+        <label class="radio-option" [class.radio-option--active]="assigneeType === 'dept'">
+          <input
+            type="radio"
+            value="dept"
+            [(ngModel)]="assigneeType"
+            (change)="onAssigneeTypeChange()" />
+          <span aria-hidden="true"></span>
+          Department
+        </label>
+      </div>
+    </div>
+
+    @if (assigneeType === 'dept') {
+      <div class="form-group">
+        <label>Select Department</label>
+        <select [(ngModel)]="selectedDepartmentId" (change)="onDepartmentChange()">
+          <option value="">Select Department</option>
+          <option *ngFor="let dept of departments" [value]="dept._id">
+            {{ dept.name }}
+          </option>
+        </select>
+      </div>
+    }
+
+    <div class="form-group">
+      <div class="multi-select-header">
+        <label>Select Employees</label>
+        <span>{{ selectedEmployeeIds.length }} selected</span>
+      </div>
+
+      <div
+        class="employee-multi-select"
+        [class.employee-multi-select--disabled]="assigneeType === 'dept' && !selectedDepartmentId">
+        @if (assigneeType === 'dept' && !selectedDepartmentId) {
+          <p class="empty-note">Select a department to view employees.</p>
+        } @else {
+          @for (emp of getVisibleEmployees(); track emp._id) {
+            <label class="employee-option" [class.employee-option--selected]="isEmployeeSelected(emp._id)">
+              <input
+                type="checkbox"
+                [checked]="isEmployeeSelected(emp._id)"
+                (change)="toggleEmployee(emp._id)" />
+              <span class="employee-option__avatar">{{ emp.name.charAt(0) | uppercase }}</span>
+              <span class="employee-option__content">
+                <strong>{{ emp.name }}</strong>
+                <small>{{ emp.officialEmail || emp.personalEmail || 'No email' }}</small>
+              </span>
+            </label>
+          } @empty {
+            <p class="empty-note">No employees available.</p>
+          }
+        }
+      </div>
+
+      @if (selectedEmployeeIds.length > 0) {
+        <div class="selected-employees">
+          @for (emp of getSelectedEmployees(); track emp._id) {
+            <button type="button" class="selected-employee-chip" (click)="removeEmployee(emp._id)">
+              {{ emp.name }}
+              <span aria-hidden="true">x</span>
+            </button>
+          }
+        </div>
+      }
+
+      @if (assigneeType === 'dept' && selectedDepartmentId && getVisibleEmployees().length === 0) {
+        <p class="empty-note">No employees found for this department.</p>
+      }
+    </div>
+  </div>
+
+  <div class="assign-footer">
+    <button class="btn-secondary" type="button" (click)="close()">Cancel</button>
+    <button
+      class="btn-primary"
+      type="button"
+      (click)="assignProject()"
+      [disabled]="!selectedEmployeeIds.length">
+      Assign {{ selectedEmployeeIds.length || '' }}
+    </button>
+  </div>
+</div>

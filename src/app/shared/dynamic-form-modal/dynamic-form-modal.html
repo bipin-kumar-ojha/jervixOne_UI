@@ -1,0 +1,147 @@
+<div class="modal-overlay">
+  <div class="modal-container mnc-modal">
+    <aside class="mnc-modal-aside">
+      <div class="mnc-brand-mark"><span></span></div>
+      <div class="mnc-aside-content">
+        <div class="mnc-aside-label">Workspace Form</div>
+        <h2>{{ title }}</h2>
+        <p>Fill in the details and submit when everything looks correct.</p>
+      </div>
+      <div class="mnc-required-note">
+        <span></span>
+        Required fields are marked with *
+      </div>
+    </aside>
+
+    <section class="mnc-modal-main">
+      <!-- HEADER -->
+      <div class="mnc-header">
+        <div class="mnc-header-content">
+          <div class="mnc-header-text">
+            <div class="mnc-header-title">{{ title }}</div>
+            <div class="mnc-header-desc">Complete the required details below</div>
+          </div>
+        </div>
+        <button class="mnc-close" type="button" (click)="close.emit()" aria-label="Close">
+          <span aria-hidden="true">&times;</span>
+        </button>
+      </div>
+
+      <!-- FORM -->
+      <form class="mnc-form" [formGroup]="form">
+        <div class="mnc-form-section">
+          <div class="mnc-section-title"><span></span> Form Details</div>
+          <div class="mnc-form-grid">
+            @for (field of fields; track field.name) {
+              <div
+                class="mnc-form-item"
+                [ngClass]="{
+                  'col-3': field.type !== 'file' && field.type !== 'textarea',
+                  'full': field.type === 'file' || field.type === 'textarea'
+                }"
+              >
+                @if (field.type === 'text' || field.type === 'email' || field.type === 'tel' || field.type === 'number') {
+                  <div class="mnc-floating-label-group">
+                    <label class="mnc-floating-label">{{ field.label }} <span *ngIf="field.required" class="required">*</span></label>
+                    <input class="mnc-input" [type]="field.type" [formControlName]="field.name" required />
+                  </div>
+                  @if (form.get(field.name)?.hasError('required')) {
+                    <div class="mnc-form-error">{{ field.label }} is required</div>
+                  }
+                }
+                @if (field.type === 'textarea') {
+                  <div class="mnc-floating-label-group">
+                    <label class="mnc-floating-label">{{ field.label }} <span *ngIf="field.required" class="required">*</span></label>
+                    <textarea class="mnc-input" rows="3" [formControlName]="field.name" required></textarea>
+                  </div>
+                  @if (form.get(field.name)?.hasError('required')) {
+                    <div class="mnc-form-error">{{ field.label }} is required</div>
+                  }
+                }
+                @if (field.type === 'select') {
+                  <div class="mnc-floating-label-group mnc-select-group">
+                    <label class="mnc-floating-label">{{ field.label }} <span *ngIf="field.required" class="required">*</span></label>
+                    <select class="mnc-input" [formControlName]="field.name" required>
+                      <option value="" disabled selected hidden></option>
+                      @for (opt of field.options; track opt.value) {
+                        <option [value]="opt.value">{{ opt.label }}</option>
+                      }
+                    </select>
+                  </div>
+                  @if (form.get(field.name)?.hasError('required')) {
+                    <div class="mnc-form-error">{{ field.label }} is required</div>
+                  }
+                }
+                @if (field.type === 'multiselect') {
+                  <div class="mnc-floating-label-group mnc-select-group mnc-multiselect-dropdown">
+                    <label class="mnc-floating-label">
+                      {{ field.label }} <span *ngIf="field.required" class="required">*</span>
+                    </label>
+                    <div class="mnc-multiselect-box" (click)="toggleDropdown(field.name)">
+                      <span class="mnc-multiselect-placeholder" >Select {{ field.label }}</span>
+                      <span class="mnc-multiselect-values" *ngIf="form.get(field.name)?.value?.length">
+                        @for (val of form.get(field.name)?.value; track trackByValue($index, val)) {
+                          <span class="mnc-multiselect-chip">{{ getOptionLabel(field, val) }}
+                            <button type="button" class="mnc-multiselect-remove" (click)="$event.stopPropagation(); removeMultiSelectItem(field.name, val)">&times;</button>
+                          </span>
+                        }
+                      </span>
+                      <span class="mnc-multiselect-caret">⌄</span>
+                    </div>
+                    <div class="mnc-multiselect-options" *ngIf="isDropdownOpen(field.name)">
+                      <div class="mnc-multiselect-options-list">
+                        @for (opt of field.options; track opt.value) {
+                          <label class="mnc-multiselect-option">
+                            <input type="checkbox"
+                              [checked]="form.get(field.name)?.value?.includes(opt.value)"
+                              (change)="onMultiSelectChange(field.name, opt.value, $event.target.checked)" />
+                            <span>{{ opt.label }}</span>
+                          </label>
+                        }
+                      </div>
+                    </div>
+                  </div>
+                  @if (form.get(field.name)?.hasError('required')) {
+                    <div class="mnc-form-error">{{ field.label }} is required</div>
+                  }
+                }
+                @if (field.type === 'file') {
+                  <div class="mnc-file-upload">
+                    <input type="file" (change)="onFileChange($event, field.name)" hidden #fileInput />
+                    <div *ngIf="previewUrls[field.name]; else uploadState" class="mnc-file-preview-wrapper">
+                      <img [src]="previewUrls[field.name]" class="mnc-file-preview" />
+                      <div class="mnc-file-actions">
+                        <button type="button" class="btn mnc-btn-secondary" (click)="fileInput.click()">
+                          Change
+                        </button>
+                      </div>
+                    </div>
+                    <ng-template #uploadState>
+                      <div class="mnc-upload-content" (click)="fileInput.click()">
+                        <div class="mnc-upload-icon"><span aria-hidden="true"></span></div>
+                        <div class="mnc-upload-text">
+                          <strong>Upload image</strong>
+                          <span>Drag & drop or click to browse</span>
+                        </div>
+                      </div>
+                    </ng-template>
+                  </div>
+                }
+              </div>
+            }
+          </div>
+        </div>
+      </form>
+
+      <!-- FOOTER -->
+      <div class="mnc-footer">
+        <button type="button" class="btn mnc-btn-primary" (click)="submit()">
+          {{ submitLabel }}
+        </button>
+        <button type="button" class="btn mnc-btn-secondary" (click)="close.emit()">
+          Cancel
+        </button>
+      </div>
+    </section>
+  </div>
+</div>

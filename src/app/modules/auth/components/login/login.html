@@ -1,0 +1,103 @@
+<div class="login">
+  <section class="login__stage">
+    <aside class="login__showcase">
+      <div class="login__brand">
+        <div class="login__mark">
+          <img src="/images/logo-white.png" alt="Jervix One" />
+        </div>
+        <div>
+          <strong>Jervix One</strong>
+          <span>Business Operating System</span>
+        </div>
+      </div>
+
+      <div class="login__copy">
+        <span class="login__eyebrow">Secure enterprise access</span>
+        <h1>Welcome back to your command workspace.</h1>
+        <p>
+          Sign in to manage teams, approvals, projects, compliance, and the
+          daily decisions that keep your organization moving.
+        </p>
+      </div>
+
+      <div class="login__insight" aria-label="Workspace overview">
+        <div class="insight__top">
+          <span>Today</span>
+          <strong>Operational health</strong>
+        </div>
+        <div class="insight__meter">
+          <span></span>
+        </div>
+        <div class="insight__grid">
+          <div>
+            <strong>98%</strong>
+            <span>Approvals on track</span>
+          </div>
+          <div>
+            <strong>24</strong>
+            <span>Active teams</span>
+          </div>
+          <div>
+            <strong>12</strong>
+            <span>Workflows live</span>
+          </div>
+        </div>
+      </div>
+    </aside>
+
+    <main class="login__form-area">
+      <section class="login__card">
+        <div class="login__card-top">
+          <span>Account access</span>
+          <strong>Secure login</strong>
+        </div>
+
+        <div class="login__header">
+          <h2>Sign in</h2>
+          <p>Use your work email and password to continue to Jervix One.</p>
+        </div>
+
+        <div *ngIf="errorMessage" class="login__error">
+          {{ errorMessage }}
+        </div>
+
+        <form [formGroup]="loginForm" (ngSubmit)="onSubmit()" class="login__form">
+          <div class="login__field">
+            <label>Email address</label>
+            <div class="input-wrap">
+              <span class="icon" aria-hidden="true">@</span>
+              <input type="email" formControlName="email" placeholder="you@company.com" />
+            </div>
+          </div>
+
+          <div class="login__field">
+            <label>Password</label>
+            <div class="input-wrap">
+              <span class="icon" aria-hidden="true">#</span>
+              <input type="password" formControlName="password" placeholder="Enter password" />
+            </div>
+          </div>
+
+          <div class="login__actions">
+            <label>
+              <input type="checkbox" formControlName="remember" />
+              Remember me
+            </label>
+
+            <a href="#">Forgot password?</a>
+          </div>
+
+          <button type="submit" [disabled]="loginForm.invalid || loading">
+            <span *ngIf="!loading">Sign in</span>
+            <span *ngIf="loading">Signing in...</span>
+          </button>
+        </form>
+
+        <div class="login__footer">
+          Don’t have an account?
+          <a routerLink="/auth/register">Create organization</a>
+        </div>
+      </section>
+    </main>
+  </section>
+</div>

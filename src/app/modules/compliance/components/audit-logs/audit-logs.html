@@ -1,0 +1,44 @@
+<div class="audit-logs">
+	<div class="audit-logs__header">
+		<div>
+			<h1 class="audit-logs__title">Audit Logs</h1>
+			<p class="audit-logs__subtitle">Complete audit trail of system activities</p>
+		</div>
+		<button class="audit-logs__export-btn">
+			<i class="icon-download"></i> Export Logs
+		</button>
+	</div>
+	<div class="audit-logs__filters">
+		<button class="audit-logs__filter-btn"><i class="icon-filter"></i> Filters:</button>
+		<select class="audit-logs__select"><option>All Modules</option></select>
+		<select class="audit-logs__select"><option>All Actions</option></select>
+		<button class="audit-logs__filter-btn"><i class="icon-calendar"></i> Date Range</button>
+	</div>
+	<div class="audit-logs__table-wrapper">
+		<table class="audit-logs__table">
+			<thead>
+				<tr>
+					<th>TIMESTAMP</th>
+					<th>USER</th>
+					<th>ACTION</th>
+					<th>MODULE</th>
+					<th>DETAILS</th>
+				</tr>
+			</thead>
+			<tbody>
+				<tr *ngFor="let log of logs">
+					<td>{{ log.timestamp }}</td>
+					<td>
+						<span class="audit-logs__user-avatar" [ngStyle]="{'background': log.avatarColor}">{{ log.initials }}</span>
+						<span class="audit-logs__user-name">{{ log.user }}</span>
+					</td>
+					<td>
+						<span class="audit-logs__action audit-logs__action--{{ log.actionType | lowercase }}">{{ log.action }}</span>
+					</td>
+					<td>{{ log.module }}</td>
+					<td>{{ log.details }}</td>
+				</tr>
+			</tbody>
+		</table>
+	</div>
+</div>

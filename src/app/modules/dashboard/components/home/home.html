@@ -1,0 +1,182 @@
+<section class="home">
+  <section class="home__hero" aria-labelledby="home-title">
+    <div class="home__hero-content">
+      <span class="home__eyebrow">Jervix One workspace</span>
+      <h1 id="home-title">{{ orgName || 'Organization' }} command center</h1>
+      <p>
+        A single operating view for people, project delivery, task timing, access control,
+        and workspace configuration.
+      </p>
+
+      <div class="home__hero-actions">
+        <a class="home__primary-action" routerLink="/app/operations/projects">
+          <span class="home__play-icon" aria-hidden="true"></span>
+          View Projects
+        </a>
+        <a class="home__secondary-action" routerLink="/app/operations/task-assignments">
+          Task Assignments
+        </a>
+      </div>
+    </div>
+
+    <div class="home__hero-card" aria-label="Workspace pulse">
+      <div class="home__hero-card-head">
+        <span class="home__pulse-icon" aria-hidden="true"></span>
+        <span>Workspace Pulse</span>
+      </div>
+      <div class="home__pulse-score">92%</div>
+      <p>Delivery readiness based on teams, projects, and active assignments.</p>
+      <div class="home__pulse-bars">
+        <span style="height: 58%"></span>
+        <span style="height: 76%"></span>
+        <span style="height: 48%"></span>
+        <span style="height: 88%"></span>
+        <span style="height: 68%"></span>
+      </div>
+    </div>
+  </section>
+
+  <section class="home__metrics" aria-label="Operating snapshot">
+    <article class="home__metric home__metric--purple">
+      <span>People Directory</span>
+      <strong>Employees</strong>
+      <small>Profiles, documents, teams</small>
+    </article>
+
+    <article class="home__metric home__metric--green">
+      <span>Project Delivery</span>
+      <strong>Projects</strong>
+      <small>Budget, status, timelines</small>
+    </article>
+
+    <article class="home__metric home__metric--amber">
+      <span>Task Tracking</span>
+      <strong>Timers</strong>
+      <small>Assigned, working, completed</small>
+    </article>
+
+    <article class="home__metric home__metric--rose">
+      <span>Access Control</span>
+      <strong>Users & Roles</strong>
+      <small>Permissions and settings</small>
+    </article>
+  </section>
+
+  <section class="home__launchpad" aria-labelledby="launchpad-title">
+    <div class="home__section-head">
+      <div>
+        <span class="home__section-kicker">Launchpad</span>
+        <h2 id="launchpad-title">Start from the right workspace</h2>
+      </div>
+      <span>Static today, API-ready tomorrow</span>
+    </div>
+
+    <div class="home__module-grid">
+      <a class="home__module-card" routerLink="/app/organizations/employees">
+        <span class="home__module-icon home__module-icon--people" aria-hidden="true"></span>
+        <div>
+          <h3>Employee Records</h3>
+          <p>Maintain employee profiles, employment details, documents, and organization data.</p>
+        </div>
+      </a>
+
+      <a class="home__module-card" routerLink="/app/organizations/departments">
+        <span class="home__module-icon home__module-icon--department" aria-hidden="true"></span>
+        <div>
+          <h3>Departments & Teams</h3>
+          <p>Structure departments, teams, and designations for clear ownership.</p>
+        </div>
+      </a>
+
+      <a class="home__module-card" routerLink="/app/operations/projects">
+        <span class="home__module-icon home__module-icon--project" aria-hidden="true"></span>
+        <div>
+          <h3>Project Portfolio</h3>
+          <p>Review budgets, currency, status, priority, technology stack, and delivery dates.</p>
+        </div>
+      </a>
+
+      <a class="home__module-card" routerLink="/app/operations/task-assignments">
+        <span class="home__module-icon home__module-icon--timer" aria-hidden="true"></span>
+        <div>
+          <h3>Task Assignments</h3>
+          <p>Track assigned work, timers, consumed hours, and completion progress.</p>
+        </div>
+      </a>
+
+      <a class="home__module-card" routerLink="/app/users">
+        <span class="home__module-icon home__module-icon--users" aria-hidden="true"></span>
+        <div>
+          <h3>User Management</h3>
+          <p>Control access through users, roles, and permission-based navigation.</p>
+        </div>
+      </a>
+
+      <a class="home__module-card" routerLink="/app/settings">
+        <span class="home__module-icon home__module-icon--settings" aria-hidden="true"></span>
+        <div>
+          <h3>Workspace Settings</h3>
+          <p>Configure the operating layer that keeps the workspace ready for teams.</p>
+        </div>
+      </a>
+    </div>
+  </section>
+
+  <section class="home__insights-grid">
+    <article class="home__panel home__panel--wide" aria-labelledby="flow-title">
+      <div class="home__section-head">
+        <div>
+          <span class="home__section-kicker">Operating flow</span>
+          <h2 id="flow-title">How work moves through Jervix One</h2>
+        </div>
+      </div>
+
+      <div class="home__flow">
+        <div class="home__flow-step">
+          <span>01</span>
+          <strong>Build organization</strong>
+          <p>Employees, departments, teams, and designations define ownership.</p>
+        </div>
+        <div class="home__flow-step">
+          <span>02</span>
+          <strong>Create projects</strong>
+          <p>Budget, currency, status, priority, timelines, and tech stack are captured.</p>
+        </div>
+        <div class="home__flow-step">
+          <span>03</span>
+          <strong>Assign tasks</strong>
+          <p>Employees receive work, run timers, pause, resume, and complete tasks.</p>
+        </div>
+        <div class="home__flow-step">
+          <span>04</span>
+          <strong>Review delivery</strong>
+          <p>Project details show task progress, consumed time, and employee effort.</p>
+        </div>
+      </div>
+    </article>
+
+    <aside class="home__panel home__panel--focus" aria-labelledby="focus-title">
+      <div class="home__section-head home__section-head--compact">
+        <div>
+          <span class="home__section-kicker">Today</span>
+          <h2 id="focus-title">Priority focus</h2>
+        </div>
+      </div>
+
+      <div class="home__focus-list">
+        <div class="home__focus-item">
+          <span></span>
+          <p>Review active projects and check delivery dates.</p>
+        </div>
+        <div class="home__focus-item">
+          <span></span>
+          <p>Inspect task assignments with running timers.</p>
+        </div>
+        <div class="home__focus-item">
+          <span></span>
+          <p>Confirm employee ownership and role access.</p>
+        </div>
+      </div>
+    </aside>
+  </section>
+</section>

@@ -1,0 +1,55 @@
+## Node
+node_modules/
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+package-lock.json
+yarn.lock
+.pnpm-debug.log
+
+## Angular / build
+/dist/
+/out-tsc/
+/build/
+/coverage/
+/.angular/cache/
+/.angular/
+
+## Environment files
+.env
+.env.*
+.env.local
+
+## IDEs and editors
+.vscode/
+.idea/
+*.suo
+*.ntvs*
+*.njsproj
+*.sln
+
+## Mac
+.DS_Store
+
+## Logs
+logs
+*.log
+pids
+*.pid
+
+## TypeScript
+*.tsbuildinfo
+
+## Misc
+bower_components/
+tmp/
+temp/
+.cache/
+coverage/
+
+## Firebase / Angular CLI
+/.firebase
+firebase-debug.log
+
+## OS files
+Thumbs.db

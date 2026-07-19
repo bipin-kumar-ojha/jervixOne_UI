@@ -1,0 +1,52 @@
+<div class="activate">
+  <div class="activate__card">
+
+    <div class="activate__icon">🔐</div>
+    <div class="activate__title">Activate Your Organization</div>
+    <div class="activate__subtitle">
+      Enter the activation code you received during registration.
+    </div>
+
+   
+
+    @if (successMessage) {
+      <div class="activate__alert activate__alert--success">{{ successMessage }}</div>
+    }
+    @if (errorMessage) {
+      <div class="activate__alert activate__alert--error">{{ errorMessage }}</div>
+    }
+
+    <form [formGroup]="form" (ngSubmit)="onSubmit()" autocomplete="off">
+
+      <div class="activate__field">
+        <label class="activate__label" for="code">Activation Code</label>
+        <input
+          class="activate__input"
+          [class.activate__input--error]="form.get('code')?.invalid && form.get('code')?.touched"
+          id="code"
+          type="text"
+          placeholder="e.g. JX-8F3K2P"
+          formControlName="code"
+          autocomplete="off"
+        />
+        @if (form.get('code')?.hasError('required') && form.get('code')?.touched) {
+          <span class="activate__error">Activation code is required</span>
+        }
+      </div>
+
+      <button class="activate__button" type="submit" [disabled]="isLoading">
+        @if (isLoading) {
+          <span class="activate__spinner"></span> Activating...
+        } @else {
+          Activate Organization
+        }
+      </button>
+
+    </form>
+
+    <div class="activate__footer">
+      <a routerLink="/auth/login">← Back to Login</a>
+    </div>
+
+  </div>
+</div>

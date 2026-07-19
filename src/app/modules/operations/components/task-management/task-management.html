@@ -1,0 +1,43 @@
+<div class="task-mgmt">
+	<div class="task-mgmt__header">
+		<div class="task-mgmt__title-wrap">
+			<div class="task-mgmt__hero-icon" aria-hidden="true"><span></span></div>
+			<div>
+			<p class="task-mgmt__eyebrow">Operations board</p>
+			<h1 class="task-mgmt__title">Task Management</h1>
+			<p class="task-mgmt__subtitle">Create, track, and manage organizational tasks</p>
+			</div>
+		</div>
+		<button class="task-mgmt__add-btn">
+			<span class="task-mgmt__add-icon">+</span> Add Task
+		</button>
+	</div>
+	<div class="task-mgmt__board">
+		<div class="task-mgmt__column" *ngFor="let col of columns">
+			<div class="task-mgmt__column-header">
+				<span class="task-mgmt__column-icon" aria-hidden="true"></span>
+				<span class="task-mgmt__column-title">{{ col.title }}</span>
+				<span class="task-mgmt__column-count">{{ col.tasks.length }}</span>
+			</div>
+			<div class="task-mgmt__tasks">
+				<div class="task-mgmt__card" *ngFor="let task of col.tasks">
+					<div class="task-mgmt__card-header">
+						<span class="task-mgmt__card-title">{{ task.title }}</span>
+						<div class="task-mgmt__card-actions">
+							<button class="task-mgmt__action-btn task-mgmt__action-btn--edit" title="Edit" aria-label="Edit task"><span aria-hidden="true"></span></button>
+							<button class="task-mgmt__action-btn task-mgmt__action-btn--delete" title="Delete" aria-label="Delete task"><span aria-hidden="true"></span></button>
+						</div>
+					</div>
+					<div class="task-mgmt__card-desc">{{ task.description }}</div>
+					<div class="task-mgmt__card-meta">
+						<span class="task-mgmt__card-priority task-mgmt__card-priority--{{ task.priority | lowercase }}">{{ task.priority }}</span>
+					</div>
+					<div class="task-mgmt__card-footer">
+						<span class="task-mgmt__card-user"><span class="task-mgmt__meta-icon task-mgmt__meta-icon--user" aria-hidden="true"></span> {{ task.assignee }}</span>
+						<span class="task-mgmt__card-date"><span class="task-mgmt__meta-icon task-mgmt__meta-icon--date" aria-hidden="true"></span> {{ task.dueDate }}</span>
+					</div>
+				</div>
+			</div>
+		</div>
+	</div>
+</div>

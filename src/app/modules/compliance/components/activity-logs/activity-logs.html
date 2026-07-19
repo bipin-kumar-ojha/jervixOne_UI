@@ -1,0 +1,54 @@
+<div class="activity-logs">
+	<div class="activity-logs__header">
+		<div>
+			<h1 class="activity-logs__title">Activity Logs</h1>
+			<p class="activity-logs__subtitle">View system activity and user actions across the platform</p>
+		</div>
+		<div class="activity-logs__header-actions">
+			<button class="activity-logs__filter-btn"><i class="icon-filter"></i> Filter</button>
+			<button class="activity-logs__export-btn"><i class="icon-download"></i> Export</button>
+		</div>
+	</div>
+	<div class="activity-logs__search-wrapper">
+		<input class="activity-logs__search" type="text" placeholder="Search activity logs..." />
+	</div>
+	<div class="activity-logs__table-wrapper">
+		<div class="activity-logs__table-title-row">
+			<span class="activity-logs__table-title"><i class="icon-activity"></i> Recent Activity</span>
+			<span class="activity-logs__table-count">10 entries</span>
+		</div>
+		<table class="activity-logs__table">
+			<thead>
+				<tr>
+					<th>USER</th>
+					<th>ACTION</th>
+					<th>RESOURCE</th>
+					<th>DETAILS</th>
+					<th>TIMESTAMP</th>
+					<th>STATUS</th>
+					<th>ACTIONS</th>
+				</tr>
+			</thead>
+			<tbody>
+				<tr *ngFor="let log of logs">
+					<td>
+						<span class="activity-logs__user-avatar" [ngStyle]="{'background': log.avatarColor}">{{ log.initials }}</span>
+						<span class="activity-logs__user-name">{{ log.user }}</span>
+					</td>
+					<td>
+						<span class="activity-logs__action activity-logs__action--{{ log.actionType | lowercase }}">{{ log.action }}</span>
+					</td>
+					<td>{{ log.resource }}</td>
+					<td>{{ log.details }}</td>
+					<td>{{ log.timestamp }}</td>
+					<td>
+						<span class="activity-logs__status activity-logs__status--{{ log.status | lowercase }}">{{ log.status }}</span>
+					</td>
+					<td>
+						<button class="activity-logs__view-btn"><i class="icon-eye"></i></button>
+					</td>
+				</tr>
+			</tbody>
+		</table>
+	</div>
+</div>

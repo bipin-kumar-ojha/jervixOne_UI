@@ -1,0 +1,31 @@
+<div class="profile-page">
+  @if (loading()) {
+    <div class="state-card">Loading your profile...</div>
+  } @else {
+    <section class="profile-hero">
+      <div class="profile-hero__avatar">
+        @if (avatarUrl()) { <img [src]="avatarUrl()" [alt]="displayName()" /> }
+        @else { <span>{{ displayName().charAt(0).toUpperCase() }}</span> }
+      </div>
+      <div><p class="eyebrow">My profile</p><h1>{{ displayName() }}</h1><p>{{ displayEmail() }}</p><span class="role-badge">{{ roleName() || 'User' }}</span></div>
+    </section>
+    @if (employeeNotFound()) {
+      <div class="notice">Your account details are shown below. No employee registration record is linked to {{ displayEmail() }} yet.</div>
+    }
+    <div class="profile-sections">
+      @for (section of (isSuperAdmin() ? adminSections : employeeSections); track section.title) {
+        <section class="detail-card"><h2>{{ section.title }}</h2><div class="detail-grid">
+          @for (field of section.fields; track field.key) {
+            <div class="detail-item"><span>{{ field.label }}</span><strong>
+              @if (!hasValue(field.key)) { <span class="empty">Not provided</span> }
+              @else if (field.type === 'date') { {{ value(field.key) | date:'mediumDate' }} }
+              @else if (field.type === 'currency') { {{ value(field.key) | currency:'INR':'symbol':'1.0-2' }} }
+              @else if (field.type === 'boolean') { {{ value(field.key) ? 'Yes' : 'No' }} }
+              @else { {{ displayValue(value(field.key)) }} }
+            </strong></div>
+          }
+        </div></section>
+      }
+    </div>
+  }
+</div>

@@ -1,0 +1,244 @@
+@if (loading()) {
+  <div class="employee-detail">
+    <div class="employee-detail__state">Loading employee profile...</div>
+  </div>
+}
+
+@if (!loading() && employee() && showEditEmployee()) {
+  <app-employee-create
+    mode="edit"
+    [employee]="employee()"
+    (close)="closeEditEmployee()"
+    (created)="onEmployeeUpdated()"
+  />
+}
+
+@if (!loading() && employee() && !showEditEmployee()) {
+  <div class="employee-detail">
+    <div class="profile-header">
+      <div class="profile-header__top">
+        <div class="back-link" routerLink="/app/organizations/employees">
+          <span aria-hidden="true"></span>
+          Back to Employees
+        </div>
+
+        <button class="edit-btn" type="button" (click)="openEditEmployee()">
+          Edit
+        </button>
+      </div>
+
+      <div class="profile-main-row">
+        <div class="profile-left">
+          <div class="profile-avatar">
+            <img *ngIf="employee().profileImage?.url" [src]="employee().profileImage.url" />
+
+            <div *ngIf="!employee().profileImage?.url" class="avatar-placeholder">
+              {{ employee().name?.charAt(0).toUpperCase() }}
+            </div>
+          </div>
+
+          <div class="profile-info">
+            <p class="profile-eyebrow">Employee Profile</p>
+            <h1>{{ employee().name }}</h1>
+            <p class="designation">{{ employee().designation?.name }}</p>
+
+            <div class="badges">
+              <span class="badge dept">{{ employee().department?.name }}</span>
+              <span class="badge status">{{ employee().status }}</span>
+              <span class="emp-id">ID: {{ employee().employeeId }}</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="profile-stats">
+        <div class="stat-box">
+          <span class="icon icon--mail" aria-hidden="true"></span>
+          <div>
+            <p>Email</p>
+            <h4>{{ employee().officialEmail }}</h4>
+          </div>
+        </div>
+
+        <div class="stat-box">
+          <span class="icon icon--phone" aria-hidden="true"></span>
+          <div>
+            <p>Phone</p>
+            <h4>{{ employee().phone }}</h4>
+          </div>
+        </div>
+
+        <div class="stat-box">
+          <span class="icon icon--calendar" aria-hidden="true"></span>
+          <div>
+            <p>Joined</p>
+            <h4>{{ employee().dateOfJoining | date }}</h4>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <mat-tab-group
+      [selectedIndex]="mainTabIndex()"
+      (selectedIndexChange)="mainTabIndex.set($event)"
+    >
+      <mat-tab label="Overview">
+        <div class="metrics-row">
+          <div class="metric-card">
+            <div class="icon green" aria-hidden="true">₹</div>
+            <div class="content">
+              <p>Salary</p>
+              <h4>₹{{ employee().salary | number }}</h4>
+            </div>
+          </div>
+
+          <div class="metric-card">
+            <div class="icon blue" aria-hidden="true"></div>
+            <div class="content">
+              <p>Type</p>
+              <h4>{{ employee().employmentType }}</h4>
+            </div>
+          </div>
+
+          <div class="metric-card">
+            <div class="icon purple" aria-hidden="true"></div>
+            <div class="content">
+              <p>Manager</p>
+              <h4>{{ employee().manager?.name }}</h4>
+            </div>
+          </div>
+
+          <div class="metric-card">
+            <div class="icon orange" aria-hidden="true"></div>
+            <div class="content">
+              <p>Joining</p>
+              <h4>{{ employee().dateOfJoining | date:'MMM yyyy' }}</h4>
+            </div>
+          </div>
+        </div>
+
+        <div class="section-card">
+          <div class="section-header">
+            <div class="icon">B</div>
+            <h3>Basic Information</h3>
+          </div>
+
+          <div class="info-grid">
+            <div class="info-item"><span class="label">Personal Email</span><span class="value">{{ employee().personalEmail }}</span></div>
+            <div class="info-item"><span class="label">Official Email</span><span class="value">{{ employee().officialEmail }}</span></div>
+            <div class="info-item"><span class="label">Phone</span><span class="value">{{ employee().phone }}</span></div>
+            <div class="info-item"><span class="label">DOB</span><span class="value">{{ employee().dob | date }}</span></div>
+            <div class="info-item"><span class="label">Gender</span><span class="value">{{ employee().gender }}</span></div>
+            <div class="info-item"><span class="label">Marital Status</span><span class="value">{{ employee().maritalStatus }}</span></div>
+            <div class="info-item"><span class="label">Nationality</span><span class="value">{{ employee().nationality }}</span></div>
+          </div>
+        </div>
+      </mat-tab>
+
+      <mat-tab label="Employment">
+        <div class="section-card">
+          <div class="section-header">
+            <div class="icon">E</div>
+            <h3>Employment Details</h3>
+          </div>
+
+          <div class="info-grid">
+            <div class="info-item"><span class="label">Employee ID</span><span class="value">{{ employee().employeeId }}</span></div>
+            <div class="info-item"><span class="label">Department</span><span class="value">{{ employee().department?.name }}</span></div>
+            <div class="info-item"><span class="label">Designation</span><span class="value">{{ employee().designation?.name }}</span></div>
+            <div class="info-item"><span class="label">Manager</span><span class="value">{{ employee().manager?.name }}</span></div>
+            <div class="info-item"><span class="label">Joining</span><span class="value">{{ employee().dateOfJoining | date }}</span></div>
+            <div class="info-item"><span class="label">Type</span><span class="value">{{ employee().employmentType }}</span></div>
+            <div class="info-item"><span class="label">Probation</span><span class="value">{{ employee().probationPeriod }} days</span></div>
+          </div>
+        </div>
+
+        <div class="section-card">
+          <div class="section-header">
+            <div class="icon">C</div>
+            <h3>Compensation</h3>
+          </div>
+
+          <div class="info-grid">
+            <div class="info-item"><span class="label">Salary</span><span class="value">₹{{ employee().salary | number }}</span></div>
+            <div class="info-item"><span class="label">Structure</span><span class="value">{{ employee().salaryStructure }}</span></div>
+            <div class="info-item"><span class="label">Last Salary</span><span class="value">₹{{ employee().lastDrawnSalary | number }}</span></div>
+          </div>
+        </div>
+
+        <div class="section-card">
+          <div class="section-header">
+            <div class="icon">B</div>
+            <h3>Bank Details</h3>
+          </div>
+
+          <div class="info-grid">
+            <div class="info-item"><span class="label">Bank</span><span class="value">{{ employee().bankName }}</span></div>
+            <div class="info-item"><span class="label">Account</span><span class="value">{{ employee().accountNumber }}</span></div>
+            <div class="info-item"><span class="label">IFSC</span><span class="value">{{ employee().ifsc }}</span></div>
+            <div class="info-item"><span class="label">Branch</span><span class="value">{{ employee().branchName }}</span></div>
+          </div>
+        </div>
+      </mat-tab>
+
+      <mat-tab label="Personal">
+        <div class="section-card">
+          <div class="section-header">
+            <div class="icon">A</div>
+            <h3>Address</h3>
+          </div>
+
+          <div class="info-grid">
+            <div class="info-item"><span class="label">Permanent</span><span class="value">{{ employee().permanentAddress }}</span></div>
+            <div class="info-item"><span class="label">Current</span><span class="value">{{ employee().currentAddress }}</span></div>
+          </div>
+        </div>
+
+        <div class="section-card">
+          <div class="section-header">
+            <div class="icon">S</div>
+            <h3>Emergency Contact</h3>
+          </div>
+
+          <div class="info-grid">
+            <div class="info-item"><span class="label">Name</span><span class="value">{{ employee().emergencyContactName }}</span></div>
+            <div class="info-item"><span class="label">Phone</span><span class="value">{{ employee().emergencyPhone }}</span></div>
+            <div class="info-item"><span class="label">Relationship</span><span class="value">{{ employee().emergencyRelationship }}</span></div>
+            <div class="info-item"><span class="label">Address</span><span class="value">{{ employee().emergencyAddress }}</span></div>
+          </div>
+        </div>
+      </mat-tab>
+
+      <mat-tab label="Documents">
+        <div class="section-card">
+          <div class="section-header">
+            <div class="icon">I</div>
+            <h3>Identity</h3>
+          </div>
+
+          <div class="info-grid">
+            <div class="info-item"><span class="label">PAN</span><span class="value">{{ employee().pan }}</span></div>
+            <div class="info-item"><span class="label">Aadhaar</span><span class="value">{{ employee().aadhaar }}</span></div>
+            <div class="info-item"><span class="label">Passport</span><span class="value">{{ employee().passport }}</span></div>
+            <div class="info-item"><span class="label">DL</span><span class="value">{{ employee().drivingLicense }}</span></div>
+            <div class="info-item"><span class="label">UAN</span><span class="value">{{ employee().uan }}</span></div>
+          </div>
+        </div>
+
+        <div class="section-card">
+          <div class="section-header">
+            <div class="icon">G</div>
+            <h3>Compliance</h3>
+          </div>
+
+          <div class="info-grid">
+            <div class="info-item"><span class="label">PF</span><span class="value">{{ employee().pfDeclaration }}</span></div>
+            <div class="info-item"><span class="label">ESI</span><span class="value">{{ employee().esiForm }}</span></div>
+            <div class="info-item"><span class="label">Professional Tax</span><span class="value">{{ employee().professionalTax }}</span></div>
+            <div class="info-item"><span class="label">Nominee</span><span class="value">{{ employee().nomineeDetails }}</span></div>
+          </div>
+        </div>
+      </mat-tab>
+    </mat-tab-group>
+  </div>
+}

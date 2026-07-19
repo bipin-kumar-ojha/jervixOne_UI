@@ -1,0 +1,198 @@
+<section class="project-list">
+  <header class="portfolio-header">
+    <div class="portfolio-header__title-wrap">
+      <span class="portfolio-header__hero-icon" aria-hidden="true">
+        <span></span>
+      </span>
+      <div class="portfolio-header__copy">
+        <p class="portfolio-header__eyebrow">Operations workspace</p>
+        <h1>Projects</h1>
+        <p>Review active work, budgets, timelines, and delivery priority across the portfolio.</p>
+      </div>
+    </div>
+
+    <button class="portfolio-header__action" type="button" (click)="openCreateProject()">
+      <span aria-hidden="true">+</span>
+      Create Project
+    </button>
+  </header>
+
+  @if (showCreateProject()) {
+    <app-project-create (close)="closeCreateProject()" />
+  }
+
+  @if (!showCreateProject()) {
+    <section class="portfolio-strip" aria-label="Project portfolio summary">
+      <article class="portfolio-strip__budget">
+        <span>Total INR Budget</span>
+        <strong>{{ totalInrBudget() | currency:'INR':'symbol':'1.0-0' }}</strong>
+        <small>{{ totalUsdBudget() | currency:'USD':'symbol':'1.0-0' }} USD budget</small>
+      </article>
+
+      <article class="portfolio-stat">
+        <span>Total</span>
+        <strong>{{ projects().length }}</strong>
+      </article>
+
+      <article class="portfolio-stat portfolio-stat--active">
+        <span>Active</span>
+        <strong>{{ activeProjects() }}</strong>
+      </article>
+
+      <article class="portfolio-stat portfolio-stat--completed">
+        <span>Completed</span>
+        <strong>{{ completedProjects() }}</strong>
+      </article>
+
+      <article class="portfolio-stat portfolio-stat--critical">
+        <span>Critical</span>
+        <strong>{{ criticalProjects() }}</strong>
+      </article>
+    </section>
+
+    <section class="project-board">
+      <div class="project-board__tools" aria-label="Project filters">
+        <label class="project-filter project-filter--search">
+          <span>Search projects</span>
+          <input type="text" placeholder="Name, description, tech stack" [value]="searchTerm()" (input)="updateSearchTerm($event)" />
+        </label>
+
+        <label class="project-filter">
+          <span>Status</span>
+          <select [value]="selectedStatus()" (change)="updateStatusFilter($event)">
+            <option value="all">All statuses</option>
+            <option value="active">Active</option>
+            <option value="pending">Pending</option>
+            <option value="completed">Completed</option>
+            <option value="on-hold">On hold</option>
+            <option value="cancelled">Cancelled</option>
+          </select>
+        </label>
+
+        <label class="project-filter">
+          <span>Priority</span>
+          <select [value]="selectedPriority()" (change)="updatePriorityFilter($event)">
+            <option value="all">All priorities</option>
+            <option value="critical">Critical</option>
+            <option value="high">High</option>
+            <option value="medium">Medium</option>
+            <option value="low">Low</option>
+          </select>
+        </label>
+      </div>
+
+      <div class="project-board__heading">
+        <div>
+          <h2>Project List</h2>
+          <p>{{ filteredProjects().length }} of {{ projects().length }} projects visible</p>
+        </div>
+        <span>Highest priority: {{ highestPriority() | titlecase }}</span>
+      </div>
+
+      <div class="project-records">
+        @for (project of filteredProjects(); track project._id) {
+          <a
+            class="project-record project-record--{{ project.priority }}"
+            [routerLink]="['/app/operations/projects', project._id]"
+            [attr.aria-label]="'Open details for ' + project.projectName">
+            <div class="project-record__main">
+              <div class="project-record__headline">
+                <h3>{{ project.projectName }}</h3>
+                <div class="project-record__badges">
+                  <span class="project-record__badge project-record__badge--{{ project.priority }}">{{ project.priority | titlecase }}</span>
+                  <span class="project-record__badge project-record__badge--{{ project.status }}">{{ project.status | titlecase }}</span>
+                </div>
+              </div>
+
+              <div class="project-record__meta-grid">
+                <div class="project-record__meta-item">
+                  <span class="project-record__meta-icon project-record__meta-icon--briefcase" aria-hidden="true"></span>
+                  <div>
+                    <small>Project</small>
+                    <strong>{{ project.projectName }}</strong>
+                  </div>
+                </div>
+
+                <div class="project-record__meta-item">
+                  <span class="project-record__meta-icon project-record__meta-icon--calendar" aria-hidden="true"></span>
+                  <div>
+                    <small>Delivery</small>
+                    <strong>{{ project.deliveryDate | date:'mediumDate' }}</strong>
+                  </div>
+                </div>
+
+                <div class="project-record__meta-item project-record__meta-item--wide">
+                  <span class="project-record__meta-icon project-record__meta-icon--text" aria-hidden="true"></span>
+                  <div>
+                    <small>Description</small>
+                    <strong>{{ project.description }}</strong>
+                  </div>
+                </div>
+
+                <div class="project-record__meta-item">
+                  <span class="project-record__meta-icon project-record__meta-icon--stack" aria-hidden="true"></span>
+                  <div>
+                    <small>Tech Stack</small>
+                    <strong>
+                      @for (tech of project.techStacks | slice:0:2; track tech) {
+                        {{ tech }}@if (!$last) {, }
+                      }
+                      @if (project.techStacks.length > 2) {
+                        +{{ project.techStacks.length - 2 }}
+                      }
+                    </strong>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div class="project-record__details">
+              <div class="project-record__details-title">
+                <span class="project-record__meta-icon project-record__meta-icon--budget" aria-hidden="true"></span>
+                <strong>Project Summary</strong>
+              </div>
+
+              <div class="project-record__detail">
+                <span>Budget:</span>
+                <strong>{{ project.budget | currency:getProjectCurrency(project):'symbol':'1.0-0' }}</strong>
+              </div>
+              <div class="project-record__detail">
+                <span>Start:</span>
+                <strong>{{ project.startDate | date:'mediumDate' }}</strong>
+              </div>
+              <div class="project-record__detail">
+                <span>Priority:</span>
+                <strong>{{ project.priority | titlecase }}</strong>
+              </div>
+
+              <div class="project-record__divider"></div>
+
+              <div class="project-record__detail">
+                <span>Status:</span>
+                <strong>{{ project.status | titlecase }}</strong>
+              </div>
+            </div>
+
+            <div class="project-record__actions">
+              <span class="project-record__primary-action">
+                <span class="project-record__play-icon" aria-hidden="true"></span>
+                View Details
+              </span>
+
+              <span class="project-record__secondary-action">
+                <span class="project-record__eye-icon" aria-hidden="true"></span>
+                Open Project
+              </span>
+            </div>
+          </a>
+        } @empty {
+          <div class="project-list__empty">
+            <h3>No projects found</h3>
+            <p>Create a project or adjust the filters to see matching work.</p>
+            <button type="button" (click)="openCreateProject()">Create Project</button>
+          </div>
+        }
+      </div>
+    </section>
+  }
+</section>

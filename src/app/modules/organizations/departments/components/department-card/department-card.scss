@@ -1,0 +1,212 @@
+:host {
+  display: block;
+  min-width: 0;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+.department-card {
+  position: relative;
+  display: flex;
+  min-height: 286px;
+  flex-direction: column;
+  overflow: hidden;
+  padding: 18px;
+  border: 1px solid rgba(203, 213, 225, 0.72);
+  border-radius: 18px;
+  color: #172033;
+  background: rgba(255, 255, 255, 0.94);
+  box-shadow: 0 18px 48px rgba(15, 23, 42, 0.07);
+  backdrop-filter: blur(18px);
+  transition: border-color 0.18s ease, box-shadow 0.18s ease, transform 0.18s ease;
+}
+
+.department-card::before {
+  content: "";
+  position: absolute;
+  inset: 0 0 auto;
+  height: 4px;
+  background: linear-gradient(90deg, #0f766e, #2dd4bf);
+}
+
+.department-card:hover {
+  border-color: rgba(20, 184, 166, 0.34);
+  box-shadow: 0 24px 54px rgba(15, 23, 42, 0.1);
+  transform: translateY(-2px);
+}
+
+.card-header {
+  display: flex;
+  align-items: center;
+  gap: 13px;
+  margin-bottom: 14px;
+}
+
+.dept-icon {
+  display: grid;
+  width: 46px;
+  height: 46px;
+  flex: 0 0 46px;
+  place-items: center;
+  border: 1px solid rgba(20, 184, 166, 0.2);
+  border-radius: 15px;
+  color: #0f766e;
+  background: #ccfbf1;
+}
+
+.dept-icon span {
+  position: relative;
+  width: 20px;
+  height: 20px;
+  border: 2px solid currentColor;
+  border-radius: 5px;
+}
+
+.dept-icon span::before,
+.dept-icon span::after {
+  content: "";
+  position: absolute;
+  left: 4px;
+  right: 4px;
+  height: 2px;
+  border-radius: 999px;
+  background: currentColor;
+}
+
+.dept-icon span::before {
+  top: 6px;
+}
+
+.dept-icon span::after {
+  top: 12px;
+}
+
+.card-title {
+  min-width: 0;
+}
+
+.card-title h3 {
+  margin: 0 0 7px;
+  overflow: hidden;
+  color: #0f172a;
+  font-size: 1rem;
+  font-weight: 850;
+  line-height: 1.25;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.status-badge,
+.label {
+  font-size: 0.72rem;
+  font-weight: 850;
+}
+
+.status-badge {
+  display: inline-flex;
+  align-items: center;
+  min-height: 26px;
+  padding: 0 10px;
+  border-radius: 999px;
+  color: #be3131;
+  background: #fee2e2;
+  text-transform: capitalize;
+}
+
+.status-badge.active {
+  color: #047857;
+  background: #dcfce7;
+}
+
+.card-description {
+  display: -webkit-box;
+  min-height: 62px;
+  margin-bottom: 14px;
+  overflow: hidden;
+  color: #556174;
+  font-size: 0.9rem;
+  line-height: 1.55;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+}
+
+.manager-info,
+.employee-count {
+  margin-bottom: 12px;
+  padding: 12px;
+  border: 1px solid #edf1f7;
+  border-radius: 12px;
+  background: #f8fafc;
+}
+
+.label {
+  margin: 0 0 5px;
+  color: #64748b;
+  letter-spacing: 0;
+}
+
+.manager-name,
+.count {
+  margin: 0;
+  color: #0f172a;
+  font-weight: 850;
+}
+
+.manager-email {
+  display: block;
+  margin-top: 5px;
+  overflow-wrap: anywhere;
+  color: #0f766e;
+  font-size: 0.82rem;
+  font-weight: 750;
+  text-decoration: none;
+}
+
+.manager-email:hover {
+  text-decoration: underline;
+}
+
+.count {
+  color: #0f766e;
+  font-size: 1.45rem;
+}
+
+.card-actions {
+  display: flex;
+  gap: 8px;
+  margin-top: auto;
+  padding-top: 14px;
+  border-top: 1px solid #edf1f7;
+}
+
+.card-actions button {
+  flex: 1;
+  min-height: 38px;
+  border: 1px solid transparent;
+  border-radius: 12px;
+  cursor: pointer;
+  font: inherit;
+  font-size: 0.84rem;
+  font-weight: 850;
+  transition: transform 0.18s ease, border-color 0.18s ease, background 0.18s ease;
+}
+
+.btn-edit {
+  color: #ffffff;
+  background: linear-gradient(135deg, #0f172a 0%, #0f766e 100%);
+}
+
+.btn-delete {
+  color: #be3131;
+  background: #fee2e2;
+}
+
+.btn-delete:hover {
+  border-color: rgba(190, 49, 49, 0.18);
+}
+
+.card-actions button:hover {
+  transform: translateY(-1px);
+}

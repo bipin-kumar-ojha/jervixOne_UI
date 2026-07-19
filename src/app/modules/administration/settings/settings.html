@@ -1,0 +1,109 @@
+<div class="settings">
+	<div class="settings__header">
+		<h1 class="settings__title">Settings</h1>
+		<p class="settings__subtitle">Manage your organization and system preferences</p>
+	</div>
+	<div class="settings__section">
+		<div class="settings__section-header settings__section-header--info">
+			<span class="settings__section-icon settings__section-icon--info"></span>
+			<div>
+				<div class="settings__section-title">Organization Information</div>
+				<div class="settings__section-desc">Basic details about your organization</div>
+			</div>
+		</div>
+		<div class="settings__row">
+			<div class="settings__row-label">Organization Name</div>
+			<div class="settings__row-value">Acme Corporation</div>
+			<div class="settings__row-label">Contact Email</div>
+			<div class="settings__row-value">admin@acme.com</div>
+			<button class="settings__save-btn">Save Changes</button>
+		</div>
+	</div>
+	<div class="settings__section">
+		<div class="settings__section-header settings__section-header--security">
+			<span class="settings__section-icon settings__section-icon--security"></span>
+			<div>
+				<div class="settings__section-title">Security &amp; Access</div>
+				<div class="settings__section-desc">Configure security policies and authentication</div>
+			</div>
+		</div>
+		<div class="settings__row">
+			<div class="settings__row-label">Password Policy</div>
+			<div class="settings__row-value">
+				<select class="settings__select"><option>Strong</option></select>
+			</div>
+			<div class="settings__row-label">Password Expiry (days)</div>
+			<div class="settings__row-value">
+				<input class="settings__input" value="90 days" />
+			</div>
+		</div>
+		<div class="settings__row">
+			<div class="settings__row-label">Session Timeout (minutes)</div>
+			<div class="settings__row-value">
+				<select class="settings__select"><option>30 minutes</option></select>
+			</div>
+			<div class="settings__row-label">Two-Factor Authentication</div>
+			<div class="settings__row-value">
+				<label class="settings__switch">
+					<input type="checkbox" checked />
+					<span class="settings__slider"></span>
+				</label>
+			</div>
+		</div>
+		<div class="settings__row settings__row--actions">
+			<button class="settings__change-btn" (click)="showChangePassword = true">Change Password</button>
+			<button class="settings__save-btn">Save Security Settings</button>
+		</div>
+	</div>
+	<div class="settings__section">
+		<div class="settings__section-header settings__section-header--notification">
+			<span class="settings__section-icon settings__section-icon--notification"></span>
+			<div>
+				<div class="settings__section-title">Notification Preferences</div>
+				<div class="settings__section-desc">Manage how you receive alerts and updates</div>
+			</div>
+		</div>
+		<div class="settings__row">
+			<div class="settings__row-label">Email Notifications</div>
+			<div class="settings__row-value settings__row-value--desc">Receive email alerts for important events</div>
+			<div class="settings__row-label">Audit Activity Alerts</div>
+			<div class="settings__row-value settings__row-value--desc">Get notified about critical compliance events</div>
+			<button class="settings__save-btn">Save Preferences</button>
+		</div>
+	</div>
+	<div class="settings__section settings__section--compliance">
+		<div class="settings__section-header settings__section-header--compliance">
+			<span class="settings__section-icon settings__section-icon--compliance"></span>
+			<div>
+				<div class="settings__section-title">Compliance &amp; Data</div>
+				<div class="settings__section-desc">Information about data retention and compliance</div>
+			</div>
+		</div>
+		<div class="settings__row settings__row--compliance">
+			<div class="settings__row-label">Data Retention:</div>
+			<div class="settings__row-value">Audit logs are retained for 90 days</div>
+			<div class="settings__row-label">Compliance Standards:</div>
+			<div class="settings__row-value">SOC 2 Type II, ISO 27001</div>
+			<div class="settings__row-label">Last Backup:</div>
+			<div class="settings__row-value">February 23, 2026 at 02:00 AM UTC</div>
+		</div>
+	</div>
+
+	<!-- Change Password Popup -->
+	 @if(showChangePassword){
+		<div class="settings__modal-backdrop" >
+		<div class="settings__modal">
+			<div class="settings__modal-header">
+				<h2>Change Password</h2>
+				<button class="settings__modal-close" (click)="showChangePassword = false">&times;</button>
+			</div>
+			<form class="settings__modal-form">
+				<input class="settings__modal-input" placeholder="Current Password" type="password" />
+				<input class="settings__modal-input" placeholder="New Password" type="password" />
+				<input class="settings__modal-input" placeholder="Confirm New Password" type="password" />
+				<button class="settings__modal-submit" type="submit">Change Password</button>
+			</form>
+		</div>
+	</div>
+	 }
+</div>

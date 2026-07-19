@@ -1,0 +1,35 @@
+<div class="designation-card">
+  <div class="card-header">
+    <div class="des-icon" aria-hidden="true"><span></span></div>
+
+    <div class="header-info">
+      <h3>{{ designation.name }}</h3>
+    </div>
+  </div>
+
+  <p class="department">{{ designation.department || 'Not assigned' }}</p>
+
+  <div class="card-description">
+    {{ designation.description || 'No description provided' }}
+  </div>
+
+  <div class="details-row">
+    <div class="detail-item">
+      <span class="icon icon--filled" aria-hidden="true"></span>
+      <span class="text">{{ designation.filledPositions || 0 }} Employee</span>
+    </div>
+    <div class="detail-item">
+      <span class="icon icon--department" aria-hidden="true"></span>
+      <span class="text">{{ designation.department || 'N/A' }}</span>
+    </div>
+  </div>
+
+  <div class="card-actions">
+    <button class="btn-edit" type="button" (click)="edit.emit()">
+      Edit
+    </button>
+    <button class="btn-delete" type="button" (click)="delete.emit()">
+      Delete
+    </button>
+  </div>
+</div>

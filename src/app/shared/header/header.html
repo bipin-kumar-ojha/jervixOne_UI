@@ -1,0 +1,63 @@
+<header class="header">
+  <div class="header__container">
+    <div class="header__left">
+      <div class="header__page">
+        <span class="header__eyebrow">Workspace</span>
+        <strong>{{ orgName || 'Jervix One' }}</strong>
+      </div>
+    </div>
+
+    <div class="header__right">
+      <div class="header__search" role="search">
+        <svg class="header__search-icon" viewBox="0 0 24 24" fill="none">
+          <circle cx="11" cy="11" r="7" stroke="currentColor" stroke-width="2"/>
+          <path d="M16.5 16.5L21 21" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+        </svg>
+        <input type="search" placeholder="Search workspace" aria-label="Search workspace" />
+      </div>
+
+      <button class="header__icon-btn" aria-label="Notifications">
+        <svg
+          class="header__icon-svg"
+          xmlns="http://www.w3.org/2000/svg"
+          fill="none"
+          viewBox="0 0 24 24"
+          stroke-width="2"
+          stroke="currentColor"
+        >
+          <path
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11
+         a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341
+         C7.67 6.165 6 8.388 6 11v3.159
+         c0 .538-.214 1.055-.595 1.436L4 17h5
+         m6 0v1a3 3 0 11-6 0v-1"
+          />
+        </svg>
+
+        <span class="header__badge">3</span>
+      </button>
+
+      <div class="header__profile">
+        <button class="header__profile-btn">
+          <span class="header__avatar">
+            {{ username()[0] || 'U' }}
+          </span>
+
+          <div class="header__user-info">
+            <span class="header__label">Signed in</span>
+            <strong>{{ username() }}</strong>
+          </div>
+
+          <span class="header__arrow"></span>
+        </button>
+
+        <div class="header__dropdown">
+          <button (click)="openProfile()">My Profile</button>
+          <button (click)="logout()">Logout</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</header>

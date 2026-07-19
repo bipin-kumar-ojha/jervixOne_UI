@@ -1,0 +1,227 @@
+<section class="settings">
+	<header class="settings__hero">
+		<div>
+			<p class="settings__eyebrow">Workspace controls</p>
+			<h1>Settings</h1>
+			<p class="settings__intro">Manage organization details, security policies, notifications, and compliance posture from one focused workspace.</p>
+		</div>
+
+		<div class="settings__hero-panel">
+			<span class="settings__status-dot"></span>
+			<span>System health</span>
+			<strong>Protected</strong>
+			<small>Last backup: Feb 23, 2026, 02:00 UTC</small>
+		</div>
+	</header>
+
+	<div class="settings__summary-grid">
+		<div class="settings__metric">
+			<span class="settings__metric-icon settings__metric-icon--org"></span>
+			<div>
+				<span>Organization</span>
+				<strong>Acme Corporation</strong>
+			</div>
+		</div>
+		<div class="settings__metric">
+			<span class="settings__metric-icon settings__metric-icon--security"></span>
+			<div>
+				<span>Security level</span>
+				<strong>Strong</strong>
+			</div>
+		</div>
+		<div class="settings__metric">
+			<span class="settings__metric-icon settings__metric-icon--session"></span>
+			<div>
+				<span>Session timeout</span>
+				<strong>30 minutes</strong>
+			</div>
+		</div>
+		<div class="settings__metric">
+			<span class="settings__metric-icon settings__metric-icon--compliance"></span>
+			<div>
+				<span>Standards</span>
+				<strong>SOC 2, ISO 27001</strong>
+			</div>
+		</div>
+	</div>
+
+	<div class="settings__content-grid">
+		<section class="settings__panel settings__panel--wide">
+			<div class="settings__panel-header">
+				<span class="settings__panel-icon settings__panel-icon--info"></span>
+				<div>
+					<h2>Organization Information</h2>
+					<p>Core identity and contact details for your workspace.</p>
+				</div>
+			</div>
+
+			<div class="settings__form-grid">
+				<label class="settings__field">
+					<span>Organization Name</span>
+					<input class="settings__control" value="Acme Corporation" />
+				</label>
+				<label class="settings__field">
+					<span>Contact Email</span>
+					<input class="settings__control" value="admin@acme.com" type="email" />
+				</label>
+				<label class="settings__field">
+					<span>Workspace URL</span>
+					<input class="settings__control" value="acme.jervixone.com" />
+				</label>
+				<label class="settings__field">
+					<span>Default Timezone</span>
+					<select class="settings__control">
+						<option>UTC</option>
+						<option>Asia/Kolkata</option>
+						<option>America/New_York</option>
+					</select>
+				</label>
+			</div>
+
+			<div class="settings__panel-actions">
+				<button class="settings__button settings__button--primary">Save Changes</button>
+			</div>
+		</section>
+
+		<section class="settings__panel">
+			<div class="settings__panel-header">
+				<span class="settings__panel-icon settings__panel-icon--security"></span>
+				<div>
+					<h2>Security &amp; Access</h2>
+					<p>Authentication, password rules, and session control.</p>
+				</div>
+			</div>
+
+			<div class="settings__form-grid settings__form-grid--single">
+				<label class="settings__field">
+					<span>Password Policy</span>
+					<select class="settings__control">
+						<option>Strong</option>
+						<option>Balanced</option>
+						<option>Custom</option>
+					</select>
+				</label>
+				<label class="settings__field">
+					<span>Password Expiry</span>
+					<input class="settings__control" value="90 days" />
+				</label>
+				<label class="settings__field">
+					<span>Session Timeout</span>
+					<select class="settings__control">
+						<option>30 minutes</option>
+						<option>60 minutes</option>
+						<option>120 minutes</option>
+					</select>
+				</label>
+			</div>
+
+			<div class="settings__toggle-row">
+				<div>
+					<strong>Two-Factor Authentication</strong>
+					<span>Require an additional verification step for access.</span>
+				</div>
+				<label class="settings__switch">
+					<input type="checkbox" checked />
+					<span class="settings__slider"></span>
+				</label>
+			</div>
+
+			<div class="settings__panel-actions settings__panel-actions--split">
+				<button class="settings__button settings__button--secondary" (click)="showChangePassword = true">Change Password</button>
+				<button class="settings__button settings__button--primary">Save Security</button>
+			</div>
+		</section>
+
+		<section class="settings__panel">
+			<div class="settings__panel-header">
+				<span class="settings__panel-icon settings__panel-icon--notification"></span>
+				<div>
+					<h2>Notification Preferences</h2>
+					<p>Choose how operational alerts reach your team.</p>
+				</div>
+			</div>
+
+			<div class="settings__preference-list">
+				<label class="settings__preference">
+					<input type="checkbox" checked />
+					<span>
+						<strong>Email Notifications</strong>
+						<small>Important events, approvals, and weekly summaries.</small>
+					</span>
+				</label>
+				<label class="settings__preference">
+					<input type="checkbox" checked />
+					<span>
+						<strong>Audit Activity Alerts</strong>
+						<small>Critical compliance events and unusual activity.</small>
+					</span>
+				</label>
+				<label class="settings__preference">
+					<input type="checkbox" />
+					<span>
+						<strong>Project Digest</strong>
+						<small>Daily project movement and overdue task reports.</small>
+					</span>
+				</label>
+			</div>
+
+			<div class="settings__panel-actions">
+				<button class="settings__button settings__button--primary">Save Preferences</button>
+			</div>
+		</section>
+
+		<section class="settings__panel settings__panel--wide">
+			<div class="settings__panel-header">
+				<span class="settings__panel-icon settings__panel-icon--compliance"></span>
+				<div>
+					<h2>Compliance &amp; Data</h2>
+					<p>Retention, backup, and certification details for audits.</p>
+				</div>
+			</div>
+
+			<div class="settings__data-grid">
+				<div class="settings__data-item">
+					<span>Data Retention</span>
+					<strong>Audit logs retained for 90 days</strong>
+				</div>
+				<div class="settings__data-item">
+					<span>Compliance Standards</span>
+					<strong>SOC 2 Type II, ISO 27001</strong>
+				</div>
+				<div class="settings__data-item">
+					<span>Last Backup</span>
+					<strong>Feb 23, 2026 at 02:00 AM UTC</strong>
+				</div>
+			</div>
+		</section>
+	</div>
+
+	@if(showChangePassword){
+		<div class="settings__modal-backdrop">
+			<div class="settings__modal">
+				<div class="settings__modal-header">
+					<div>
+						<p class="settings__eyebrow">Credential update</p>
+						<h2>Change Password</h2>
+					</div>
+					<button class="settings__modal-close" type="button" aria-label="Close" (click)="showChangePassword = false">&times;</button>
+				</div>
+				<form class="settings__modal-form">
+					<label class="settings__field">
+						<span>Current Password</span>
+						<input class="settings__control" type="password" />
+					</label>
+					<label class="settings__field">
+						<span>New Password</span>
+						<input class="settings__control" type="password" />
+					</label>
+					<label class="settings__field">
+						<span>Confirm New Password</span>
+						<input class="settings__control" type="password" />
+					</label>
+					<button class="settings__button settings__button--primary" type="submit">Change Password</button>
+				</form>
+			</div>
+		</div>
+	}
+</section>

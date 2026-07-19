@@ -1,0 +1,108 @@
+<div class="users">
+
+  <!-- HEADER -->
+  <div class="users__header">
+    <div>
+      <span class="users__eyebrow">Team directory</span>
+      <h1 class="users__title">Users Management</h1>
+      <p class="users__subtitle">
+        Manage user accounts, roles, and access status from one clean workspace.
+      </p>
+    </div>
+
+    <button
+      class="users__add-btn"
+      *ngIf="permission.has('users.create')"
+      (click)="openAddUserModal()">
+      <span class="users__add-btn-icon" aria-hidden="true">+</span>
+      Add User
+    </button>
+  </div>
+
+  <!-- FILTERS -->
+  <div class="users__filters">
+    <div class="users__search-wrap">
+      <span class="users__search-icon" aria-hidden="true"></span>
+      <input class="users__search" placeholder="Search by name or email..." />
+    </div>
+
+    <select class="users__select">
+      <option>All Roles</option>
+    </select>
+
+    <select class="users__select">
+      <option>All Status</option>
+    </select>
+  </div>
+
+  <!-- TABLE -->
+  <div class="users__table-wrapper">
+    <table class="users__table">
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Email</th>
+          <th>Role</th>
+          <th>Status</th>
+        </tr>
+      </thead>
+
+      <tbody>
+        @if (users().length === 0) {
+          <tr>
+            <td colspan="4">
+              <div class="users__empty">
+                {{ loading() ? 'Loading users...' : 'No users found' }}
+              </div>
+            </td>
+          </tr>
+        } @else {
+          @for (user of users(); track user._id) {
+            <tr>
+              <td>
+                <div class="users__person">
+                  <span class="users__avatar" aria-hidden="true"></span>
+                  <span class="users__name">{{ user.name }}</span>
+                </div>
+              </td>
+
+              <td>
+                <span class="users__email">{{ user.email }}</span>
+              </td>
+
+              <td>
+                <span class="users__role">
+                  {{ user.role?.name || 'No Role' }}
+                </span>
+              </td>
+
+              <td>
+                <span
+                  class="users__status"
+                  [class.users__status--active]="user.isActive"
+                  [class.users__status--inactive]="!user.isActive">
+                  <span class="users__status-dot" aria-hidden="true"></span>
+                  {{ user.isActive ? 'Active' : 'Inactive' }}
+                </span>
+              </td>
+            </tr>
+          }
+        }
+      </tbody>
+    </table>
+  </div>
+
+  <!-- Add User Popup -->
+  @if (showAddUser()) {
+
+    <app-dynamic-form-modal
+      title="Add User"
+      submitLabel="Add User"
+      [fields]="addUserFields"
+      (save)="onAddUserSubmit($event)"
+      (close)="closeAddUserModal()"
+    />
+
+  }
+
+</div>

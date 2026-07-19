@@ -1,0 +1,192 @@
+<div class="task-assignments">
+	<div class="task-assignments__header">
+		<div class="task-assignments__title-wrap">
+			<div class="task-assignments__hero-icon" aria-hidden="true"><span></span></div>
+			<div>
+				<p class="task-assignments__eyebrow">Operations queue</p>
+				<h1 class="task-assignments__title">Task Assignments</h1>
+				<p class="task-assignments__subtitle">View and manage assigned tasks across the organization</p>
+			</div>
+		</div>
+	</div>
+
+	<form
+		*ngIf="canCreateTaskAssignment()"
+		class="task-assignments__form"
+		#assignmentNgForm="ngForm"
+		(ngSubmit)="createAssignment()">
+		<div class="task-assignments__form-header">
+			<div>
+				<p class="task-assignments__form-eyebrow">Create assignment</p>
+				<h2 class="task-assignments__form-title">Assign a New Task</h2>
+			</div>
+			<div class="task-assignments__assigned-by">
+				<span class="task-assignments__assigned-by-label">Assigned by</span>
+				<strong>{{ assignedBy }}</strong>
+			</div>
+		</div>
+
+		<div class="task-assignments__form-grid">
+			<label class="task-assignments__field task-assignments__field--wide">
+				<span>Select project</span>
+				<select
+					name="projectId"
+					required
+					[(ngModel)]="assignmentForm.projectId">
+					<option value="" disabled>
+						{{ isLoadingProjects ? 'Loading projects...' : 'Select project' }}
+					</option>
+					<option value="" disabled *ngIf="!isLoadingProjects && !currentProjects.length">
+						No current projects found
+					</option>
+					<option *ngFor="let project of currentProjects" [value]="project._id">
+						{{ getProjectName(project) }}
+					</option>
+				</select>
+			</label>
+
+			<label class="task-assignments__field task-assignments__field--wide">
+				<span>Task title</span>
+				<input
+					type="text"
+					name="title"
+					placeholder="Enter task title"
+					required
+					[(ngModel)]="assignmentForm.title" />
+			</label>
+
+			<label class="task-assignments__field">
+				<span>Assign to</span>
+				<select
+					name="assignedToEmployeeId"
+					required
+					[(ngModel)]="assignmentForm.assignedToEmployeeId">
+					<option value="" disabled>
+						{{ isLoadingEmployees ? 'Loading employees...' : 'Select employee' }}
+					</option>
+					<option *ngFor="let employee of employees" [value]="employee._id">
+						{{ getEmployeeName(employee) }}
+					</option>
+				</select>
+			</label>
+
+			<label class="task-assignments__field">
+				<span>Priority</span>
+				<select name="priority" required [(ngModel)]="assignmentForm.priority">
+					<option value="HIGH">High</option>
+					<option value="MEDIUM">Medium</option>
+					<option value="LOW">Low</option>
+				</select>
+			</label>
+
+			<label class="task-assignments__field">
+				<span>Estimated hours</span>
+				<input
+					type="number"
+					name="estimatedHours"
+					min="1"
+					step="1"
+					placeholder="Example: 4"
+					[(ngModel)]="assignmentForm.estimatedHours" />
+			</label>
+
+			<label class="task-assignments__field">
+				<span>Due date</span>
+				<input
+					type="date"
+					name="dueDate"
+					required
+					[(ngModel)]="assignmentForm.dueDate" />
+			</label>
+		</div>
+
+		<p class="task-assignments__form-error" *ngIf="employeeLoadError">{{ employeeLoadError }}</p>
+		<p class="task-assignments__form-error" *ngIf="projectLoadError">{{ projectLoadError }}</p>
+		<p class="task-assignments__form-error" *ngIf="taskSaveError">{{ taskSaveError }}</p>
+
+		<div class="task-assignments__form-actions">
+			<button class="task-assignments__btn task-assignments__btn--ghost" type="button" (click)="resetAssignmentForm()">Clear</button>
+			<button
+				class="task-assignments__btn task-assignments__btn--primary"
+				type="submit"
+				[disabled]="assignmentNgForm.invalid || isLoadingEmployees || isLoadingProjects || isSavingTask">
+				{{ isSavingTask ? 'Creating...' : 'Create & Assign Task' }}
+			</button>
+		</div>
+	</form>
+
+	<p class="task-assignments__form-error" *ngIf="taskLoadError">{{ taskLoadError }}</p>
+
+	<div class="task-assignments__list">
+		<p class="task-assignments__card-meta-item" *ngIf="isLoadingTasks">Loading task assignments...</p>
+		<p class="task-assignments__card-meta-item" *ngIf="!isLoadingTasks && !taskLoadError && !tasks.length">No task assignments found.</p>
+		<div class="task-assignments__card" *ngFor="let task of tasks">
+			<div class="task-assignments__card-main">
+				<div class="task-assignments__card-header">
+					<h2 class="task-assignments__card-title">{{ task.title }}</h2>
+					<div class="task-assignments__card-pills">
+						<span class="task-assignments__card-priority task-assignments__card-priority--{{ task.priority | lowercase }}">{{ task.priority }}</span>
+						<span
+							class="task-assignments__card-status"
+							[class.task-assignments__card-status--assigned]="task.status === 'Assigned'"
+							[class.task-assignments__card-status--in-progress]="task.status === 'In Progress' || task.status === 'Paused'"
+							[class.task-assignments__card-status--completed]="task.status === 'Completed'"
+							[class.task-assignments__card-status--blocked]="task.status === 'Blocked'">
+							{{ task.status }}
+						</span>
+					</div>
+				</div>
+
+				<div class="task-assignments__card-meta">
+					<span class="task-assignments__card-meta-item"><span class="task-assignments__meta-icon task-assignments__meta-icon--project" aria-hidden="true"></span><small>Project:</small> <b>{{ task.projectName }}</b></span>
+					<span class="task-assignments__card-meta-item"><span class="task-assignments__meta-icon task-assignments__meta-icon--user" aria-hidden="true"></span><small>Assigned to:</small> <b>{{ task.assignedTo }}</b></span>
+					<span class="task-assignments__card-meta-item"><span class="task-assignments__meta-icon task-assignments__meta-icon--owner" aria-hidden="true"></span><small>Assigned by:</small> <b>{{ task.assignedBy }}</b></span>
+					<span class="task-assignments__card-meta-item"><span class="task-assignments__meta-icon task-assignments__meta-icon--calendar" aria-hidden="true"></span><small>Due:</small> <b>{{ task.dueDate }}</b></span>
+				</div>
+			</div>
+
+			<div class="task-assignments__timer">
+				<div class="task-assignments__timer-title">
+					<span class="task-assignments__timer-icon" aria-hidden="true"></span>
+					<strong>Time Tracking</strong>
+				</div>
+				<div class="task-assignments__timer-rows">
+					<span><small>Estimated:</small><b>{{ task.estimated }}</b></span>
+					<span><small>Used:</small><b class="task-assignments__timer-used">{{ getTaskUsedTime(task) }}</b></span>
+					<span><small>Left:</small><b class="task-assignments__timer-left">{{ getTaskTimeLeft(task) }}</b></span>
+				</div>
+				<div class="task-assignments__timer-meter">
+					<span [style.width.%]="getTaskTimerPercent(task)"></span>
+				</div>
+				<div class="task-assignments__timer-live">
+					<span class="task-assignments__timer-small-icon" aria-hidden="true"></span>
+					<small>Timer:</small>
+					<b>{{ getTaskElapsedTimer(task) }}</b>
+				</div>
+			</div>
+
+			<div class="task-assignments__card-side">
+				<div class="task-assignments__card-actions" *ngIf="task.status === 'Assigned'">
+					<span class="task-assignments__assigned"><span aria-hidden="true"></span> Task Assigned</span>
+					<button *ngIf="canCurrentUserAct(task)" class="task-assignments__btn task-assignments__btn--primary" type="button" [disabled]="isTaskUpdating(task)" (click)="startTask(task)">{{ isTaskUpdating(task) ? 'Starting...' : 'Start' }}</button>
+				</div>
+				<div class="task-assignments__card-actions" *ngIf="task.status === 'In Progress' && canCurrentUserAct(task)">
+					<button class="task-assignments__btn task-assignments__btn--warning" type="button" [disabled]="isTaskUpdating(task)" (click)="pauseTask(task)">{{ isTaskUpdating(task) ? 'Pausing...' : 'Pause' }}</button>
+					<button class="task-assignments__btn task-assignments__btn--success" type="button" [disabled]="isTaskUpdating(task)" (click)="completeTask(task)">Complete</button>
+				</div>
+				<div class="task-assignments__card-actions" *ngIf="task.status === 'Paused' && canCurrentUserAct(task)">
+					<button class="task-assignments__btn task-assignments__btn--primary" type="button" [disabled]="isTaskUpdating(task)" (click)="resumeTask(task)">{{ isTaskUpdating(task) ? 'Resuming...' : 'Resume' }}</button>
+					<button class="task-assignments__btn task-assignments__btn--success" type="button" [disabled]="isTaskUpdating(task)" (click)="completeTask(task)">Complete</button>
+				</div>
+				<div class="task-assignments__card-actions" *ngIf="task.status === 'Completed'">
+					<span class="task-assignments__completed"><span aria-hidden="true"></span> Task Completed</span>
+				</div>
+				<div class="task-assignments__card-actions" *ngIf="task.status === 'Blocked'">
+					<button *ngIf="canCurrentUserAct(task)" class="task-assignments__btn task-assignments__btn--primary" type="button" [disabled]="isTaskUpdating(task)" (click)="resumeTask(task)">{{ isTaskUpdating(task) ? 'Resuming...' : 'Resume' }}</button>
+					<span class="task-assignments__blocked"><span aria-hidden="true"></span> Task Blocked</span>
+				</div>
+				<button class="task-assignments__footer-btn"><span aria-hidden="true"></span> View Details</button>
+			</div>
+		</div>
+	</div>
+</div>

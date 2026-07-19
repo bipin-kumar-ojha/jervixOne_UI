@@ -1,0 +1,240 @@
+<section class="project-details">
+  <a class="project-details__back" routerLink="/app/operations/projects/projects-list">
+    <span aria-hidden="true"></span>
+    Back to Projects
+  </a>
+
+  @if (isLoading()) {
+    <div class="project-details__state">Loading project details...</div>
+  } @else if (loadError()) {
+    <div class="project-details__state project-details__state--error">{{ loadError() }}</div>
+  } @else if (project(); as project) {
+    <div class="project-details__header">
+      <div>
+        <p class="project-details__eyebrow">Project Details</p>
+        <h1 class="project-details__title">{{ project.projectName }}</h1>
+        <p class="project-details__subtitle">{{ project.description }}</p>
+      </div>
+
+      <div class="project-details__badges">
+        <span class="project-details__badge project-details__badge--{{ project.status }}">{{ project.status | titlecase }}</span>
+        <span class="project-details__badge project-details__badge--priority project-details__badge--{{ project.priority }}">{{ project.priority | titlecase }}</span>
+      </div>
+    </div>
+
+    <div class="project-details__summary">
+      <article>
+        <span>Budget</span>
+        <strong>{{ project.budget | currency:getProjectCurrency(project):'symbol':'1.0-0' }}</strong>
+        <small>{{ getProjectCurrency(project) }}</small>
+      </article>
+
+      <article>
+        <span>Start Date</span>
+        <strong>{{ project.startDate | date:'mediumDate' }}</strong>
+        <small>Project kickoff</small>
+      </article>
+
+      <article>
+        <span>Delivery Date</span>
+        <strong>{{ project.deliveryDate | date:'mediumDate' }}</strong>
+        <small>Target completion</small>
+      </article>
+    </div>
+
+    <div class="project-details__grid">
+      <article class="project-details__panel project-details__panel--wide">
+        <div class="project-details__panel-header">
+          <div>
+            <span class="project-details__label">Overview</span>
+            <h2>Project Scope</h2>
+          </div>
+          <span class="project-details__code">ID {{ project._id ? (project._id | slice:0:8) : 'Draft' }}</span>
+        </div>
+
+        <p class="project-details__copy">{{ project.description }}</p>
+      </article>
+
+      <article class="project-details__panel">
+        <span class="project-details__label">Technology</span>
+        <h2>Tech Stack</h2>
+
+        <div class="project-details__stack">
+          @for (tech of project.techStacks; track tech) {
+            <span>{{ tech }}</span>
+          } @empty {
+            <span>No tech stack added</span>
+          }
+        </div>
+      </article>
+
+      <article class="project-details__panel">
+        <span class="project-details__label">Delivery</span>
+        <h2>Tracking</h2>
+        <div class="project-details__facts">
+          <div>
+            <span>Status</span>
+            <strong>{{ project.status | titlecase }}</strong>
+          </div>
+          <div>
+            <span>Priority</span>
+            <strong>{{ project.priority | titlecase }}</strong>
+          </div>
+          <div>
+            <span>Currency</span>
+            <strong>{{ getProjectCurrency(project) }}</strong>
+          </div>
+        </div>
+      </article>
+    </div>
+
+    <section class="project-work">
+      <div class="project-work__header">
+        <div>
+          <span class="project-details__label">Task Analytics</span>
+          <h2>Project Time & Task Details</h2>
+        </div>
+      </div>
+
+      @if (isTaskSummaryLoading()) {
+        <div class="project-details__state">Loading task analytics...</div>
+      } @else if (taskSummaryError()) {
+        <div class="project-details__state project-details__state--error">{{ taskSummaryError() }}</div>
+      } @else if (taskSummary(); as summary) {
+        <div class="project-time">
+          <article>
+            <span>Estimated</span>
+            <strong>{{ formatMinutes(summary.totalEstimatedMinutes) }}</strong>
+          </article>
+          <article>
+            <span>Consumed</span>
+            <strong>{{ formatMinutes(summary.totalConsumedMinutes) }}</strong>
+          </article>
+          <article>
+            <span>Remaining</span>
+            <strong>{{ formatMinutes(summary.totalRemainingMinutes) }}</strong>
+          </article>
+          <article>
+            <span>Progress</span>
+            <strong>{{ getCompletionPercent(summary) }}%</strong>
+          </article>
+        </div>
+
+        <div class="project-progress" aria-label="Project consumed time progress">
+          <span [style.width.%]="getCompletionPercent(summary)"></span>
+        </div>
+
+        <div class="task-counts">
+          <article>
+            <span>Total</span>
+            <strong>{{ summary.taskCounts.total }}</strong>
+          </article>
+          <article>
+            <span>Assigned</span>
+            <strong>{{ summary.taskCounts.assigned }}</strong>
+          </article>
+          <article>
+            <span>Working</span>
+            <strong>{{ summary.taskCounts.inProgress }}</strong>
+          </article>
+          <article>
+            <span>Paused</span>
+            <strong>{{ summary.taskCounts.paused }}</strong>
+          </article>
+          <article>
+            <span>Completed</span>
+            <strong>{{ summary.taskCounts.completed }}</strong>
+          </article>
+          <article>
+            <span>Blocked</span>
+            <strong>{{ summary.taskCounts.blocked }}</strong>
+          </article>
+        </div>
+
+        <div class="project-work__grid">
+          <article class="project-details__panel">
+            <div class="project-details__panel-header">
+              <div>
+                <span class="project-details__label">Employees</span>
+                <h2>Time Consumption</h2>
+              </div>
+            </div>
+
+            <div class="employee-time-list">
+              @for (employee of summary.employees; track employee.employeeId) {
+                <div class="employee-time">
+                  <div>
+                    <strong>{{ employee.name }}</strong>
+                    <span>{{ employee.email || 'No email' }}</span>
+                  </div>
+                  <div>
+                    <span>Consumed</span>
+                    <strong>{{ formatMinutes(employee.totalConsumedMinutes) }}</strong>
+                  </div>
+                  <div>
+                    <span>Active</span>
+                    <strong>{{ employee.activeTaskCount }}</strong>
+                  </div>
+                  <div>
+                    <span>Completed</span>
+                    <strong>{{ employee.completedTaskCount }}</strong>
+                  </div>
+                  <span class="work-status work-status--{{ getEmployeeWorkStatus(employee) }}">{{ getEmployeeWorkStatus(employee) | titlecase }}</span>
+                </div>
+              } @empty {
+                <p class="project-details__copy">No employee task time found for this project.</p>
+              }
+            </div>
+          </article>
+
+          <article class="project-details__panel">
+            <div class="project-details__panel-header">
+              <div>
+                <span class="project-details__label">Tasks</span>
+                <h2>Project Task Details</h2>
+              </div>
+            </div>
+
+            <div class="project-task-list">
+              @for (task of summary.tasks; track task._id) {
+                <div class="project-task">
+                  <div class="project-task__top">
+                    <div>
+                      <strong>{{ task.title }}</strong>
+                      <span>Assigned to {{ getAssigneeName(task) }} by {{ getAssignedByName(task) }}</span>
+                    </div>
+                    <div class="project-task__badges">
+                      <span class="project-details__badge project-details__badge--{{ task.status }}">{{ formatStatus(task.status) | titlecase }}</span>
+                      <span class="project-details__badge project-details__badge--{{ task.priority }}">{{ task.priority | titlecase }}</span>
+                    </div>
+                  </div>
+
+                  <div class="project-task__metrics">
+                    <div>
+                      <span>Estimated</span>
+                      <strong>{{ formatMinutes(task.estimatedMinutes) }}</strong>
+                    </div>
+                    <div>
+                      <span>Consumed</span>
+                      <strong>{{ formatMinutes(task.consumedMinutes) }}</strong>
+                    </div>
+                    <div>
+                      <span>Remaining</span>
+                      <strong>{{ formatMinutes(task.remainingMinutes) }}</strong>
+                    </div>
+                    <div>
+                      <span>Due</span>
+                      <strong>{{ task.dueDate ? (task.dueDate | date:'mediumDate') : 'No date' }}</strong>
+                    </div>
+                  </div>
+                </div>
+              } @empty {
+                <p class="project-details__copy">No tasks found for this project.</p>
+              }
+            </div>
+          </article>
+        </div>
+      }
+    </section>
+  }
+</section>

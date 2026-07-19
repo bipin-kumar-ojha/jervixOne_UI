@@ -1,0 +1,44 @@
+<div class="department-card">
+  <div class="card-header">
+    <div class="dept-icon" aria-hidden="true"><span></span></div>
+
+    <div class="card-title">
+      <h3>{{ department.name }}</h3>
+      <span class="status-badge" [class.active]="department.status === 'active'">
+        {{ department.status || 'Active' }}
+      </span>
+    </div>
+  </div>
+
+  <div class="card-description">
+    {{ department.description || 'No description provided' }}
+  </div>
+
+  @if (department.managerName) {
+    <div class="manager-info">
+      <p class="label">Manager</p>
+      <p class="manager-name">{{ department.managerName }}</p>
+      @if (department.managerEmail) {
+        <a href="mailto:{{ department.managerEmail }}" class="manager-email">
+          {{ department.managerEmail }}
+        </a>
+      }
+    </div>
+  }
+
+  @if (department.employeeCount !== undefined) {
+    <div class="employee-count">
+      <p class="label">Total Employees</p>
+      <p class="count">{{ department.employeeCount }}</p>
+    </div>
+  }
+
+  <div class="card-actions">
+    <button class="btn-edit" type="button" (click)="edit.emit()">
+      Edit
+    </button>
+    <button class="btn-delete" type="button" (click)="delete.emit()">
+      Delete
+    </button>
+  </div>
+</div>

@@ -1,0 +1,169 @@
+<div class="register">
+  <section class="register__stage">
+    <aside class="register__showcase">
+      <div class="register__brand">
+        <div class="register__mark">
+          <img src="/images/logo-white.png" alt="Jervix One Logo" class="register__logo" />
+        </div>
+        <div>
+          <strong>Jervix One</strong>
+          <span>Business Operating System</span>
+        </div>
+      </div>
+
+      <div class="register__copy">
+        <span class="register__eyebrow">New enterprise workspace</span>
+        <h1>Create the command workspace for your organization.</h1>
+        <p>
+          Register your company, create the first administrator, and prepare the
+          foundation for teams, operations, approvals, and business visibility.
+        </p>
+      </div>
+
+      <div class="register__insight" aria-label="Workspace setup overview">
+        <div class="insight__top">
+          <span>Setup</span>
+          <strong>Workspace readiness</strong>
+        </div>
+        <div class="insight__meter">
+          <span></span>
+        </div>
+        <div class="insight__grid">
+          <div>
+            <strong>01</strong>
+            <span>Organization profile</span>
+          </div>
+          <div>
+            <strong>02</strong>
+            <span>Admin account</span>
+          </div>
+          <div>
+            <strong>03</strong>
+            <span>Activation flow</span>
+          </div>
+        </div>
+      </div>
+    </aside>
+
+    <main class="register__form-area">
+      <section class="register__card">
+        <div class="register__card-top">
+          <span>Create workspace</span>
+          <strong>Secure setup</strong>
+        </div>
+
+        <div class="register__title">Register organization</div>
+        <div class="register__subtitle">Complete the details below to create your Jervix One workspace.</div>
+
+        @if (successMessage) {
+          <div class="register__alert register__alert--success">{{ successMessage }}</div>
+        }
+        @if (errorMessage) {
+          <div class="register__alert register__alert--error">{{ errorMessage }}</div>
+        }
+
+        <form class="register__form" [formGroup]="form" (ngSubmit)="onSubmit()" autocomplete="off">
+          <div class="register__field register__field--wide">
+            <label class="register__label" for="orgName">Organization Name</label>
+            <input class="register__input"
+              [class.register__input--error]="hasError('orgName','required') || hasError('orgName','minlength')"
+              id="orgName" type="text" placeholder="Enter organization name"
+              formControlName="orgName" />
+            @if (hasError('orgName', 'required')) {
+              <span class="register__error">Organization name is required</span>
+            }
+            @if (hasError('orgName', 'minlength')) {
+              <span class="register__error">Must be at least 2 characters</span>
+            }
+          </div>
+
+          <div class="register__field">
+            <label class="register__label" for="adminName">Admin Full Name</label>
+            <input class="register__input"
+              [class.register__input--error]="hasError('adminName','required') || hasError('adminName','minlength')"
+              id="adminName" type="text" placeholder="Admin full name"
+              formControlName="adminName" />
+            @if (hasError('adminName', 'required')) {
+              <span class="register__error">Admin name is required</span>
+            }
+            @if (hasError('adminName', 'minlength')) {
+              <span class="register__error">Must be at least 2 characters</span>
+            }
+          </div>
+
+          <div class="register__field">
+            <label class="register__label" for="adminEmail">Admin Email</label>
+            <input class="register__input"
+              [class.register__input--error]="hasError('adminEmail','required') || hasError('adminEmail','email')"
+              id="adminEmail" type="email" placeholder="admin@company.com"
+              formControlName="adminEmail" />
+            @if (hasError('adminEmail', 'required')) {
+              <span class="register__error">Email is required</span>
+            }
+            @if (hasError('adminEmail', 'email')) {
+              <span class="register__error">Enter a valid email address</span>
+            }
+          </div>
+
+          <div class="register__field">
+            <label class="register__label" for="password">Password</label>
+            <div class="register__input-group">
+              <input class="register__input"
+                [class.register__input--error]="hasError('password','required') || hasError('password','minlength')"
+                id="password" [type]="showPassword ? 'text' : 'password'"
+                placeholder="Create password" formControlName="password" />
+              <button type="button" class="register__toggle"
+                (click)="showPassword = !showPassword" tabindex="-1">
+                <svg viewBox="0 0 24 24" fill="none" stroke-width="2"
+                  stroke-linecap="round" stroke-linejoin="round">
+                  <ellipse cx="12" cy="12" rx="10" ry="6" stroke="currentColor"/>
+                  <circle cx="12" cy="12" r="3" stroke="currentColor"/>
+                </svg>
+              </button>
+            </div>
+            @if (hasError('password', 'required')) {
+              <span class="register__error">Password is required</span>
+            }
+            @if (hasError('password', 'minlength')) {
+              <span class="register__error">Must be at least 8 characters</span>
+            }
+          </div>
+
+          <div class="register__field">
+            <label class="register__label" for="confirmPassword">Confirm Password</label>
+            <div class="register__input-group">
+              <input class="register__input"
+                [class.register__input--error]="f['confirmPassword'].touched && form.hasError('passwordMismatch')"
+                id="confirmPassword" [type]="showConfirmPassword ? 'text' : 'password'"
+                placeholder="Confirm password" formControlName="confirmPassword" />
+              <button type="button" class="register__toggle"
+                (click)="showConfirmPassword = !showConfirmPassword" tabindex="-1">
+                <svg viewBox="0 0 24 24" fill="none" stroke-width="2"
+                  stroke-linecap="round" stroke-linejoin="round">
+                  <ellipse cx="12" cy="12" rx="10" ry="6" stroke="currentColor"/>
+                  <circle cx="12" cy="12" r="3" stroke="currentColor"/>
+                </svg>
+              </button>
+            </div>
+            @if (f['confirmPassword'].touched && form.hasError('passwordMismatch')) {
+              <span class="register__error">Passwords do not match</span>
+            }
+          </div>
+
+          <button class="register__button register__field--wide" type="submit" [disabled]="isLoading">
+            @if (isLoading) {
+              <span class="register__spinner"></span> Creating Account...
+            } @else {
+              Create Organization Account
+            }
+          </button>
+        </form>
+
+        <div class="register__footer">
+          Already have an account?
+          <a routerLink="/auth/login">Sign in</a>
+        </div>
+      </section>
+    </main>
+  </section>
+</div>

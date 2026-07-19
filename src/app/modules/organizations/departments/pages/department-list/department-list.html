@@ -1,0 +1,100 @@
+<div class="departments">
+  <div class="departments__top">
+    <div class="departments__title-group">
+      <div class="departments__logo" aria-hidden="true"><span></span></div>
+
+      <div>
+        <p class="departments__eyebrow">Organization structure</p>
+        <h1>Department Management</h1>
+        <p>Manage organization departments, ownership, status, and team structure.</p>
+      </div>
+    </div>
+
+    <button class="btn-primary" type="button" (click)="openAddDepartmentModal()">
+      <span aria-hidden="true">+</span>
+      Add Department
+    </button>
+  </div>
+
+  <div class="departments__stats" aria-label="Department summary">
+    <div class="stat stat--total">
+      <div class="icon" aria-hidden="true"></div>
+      <div>
+        <p>Total Departments</p>
+        <h3>{{ departments().length }}</h3>
+      </div>
+    </div>
+
+    <div class="stat stat--active">
+      <div class="icon" aria-hidden="true"></div>
+      <div>
+        <p>Active</p>
+        <h3>{{ getActiveDepartments() }}</h3>
+      </div>
+    </div>
+
+    <div class="stat stat--inactive">
+      <div class="icon" aria-hidden="true"></div>
+      <div>
+        <p>Inactive</p>
+        <h3>{{ departments().length - getActiveDepartments() }}</h3>
+      </div>
+    </div>
+  </div>
+
+  <div class="departments__filters" aria-label="Department filters">
+    <label>
+      <span>Search</span>
+      <input type="text" placeholder="Search departments..." (input)="onSearchChange($event)" />
+    </label>
+
+    <label>
+      <span>Status</span>
+      <select (change)="onStatusFilterChange($event)">
+        <option value="">All Status</option>
+        <option value="active">Active</option>
+        <option value="inactive">Inactive</option>
+      </select>
+    </label>
+  </div>
+
+  @if (loading()) {
+    <div class="departments__state">Loading departments...</div>
+  }
+
+  @if (!loading() && filteredDepartments().length === 0) {
+    <div class="departments__state">
+      <h3>No departments found</h3>
+      <p>Create a department or adjust the filters to view your organization structure.</p>
+    </div>
+  }
+
+  @if (!loading() && filteredDepartments().length > 0) {
+    <div class="departments__section-header">
+      <div>
+        <h2>Departments</h2>
+        <p>Showing {{ filteredDepartments().length }} departments</p>
+      </div>
+    </div>
+
+    <div class="departments__grid">
+      @for (dept of filteredDepartments(); track dept._id) {
+        <app-department-card
+          [department]="dept"
+          (delete)="deleteDepartment(dept._id)"
+          (edit)="openEditDepartmentModal(dept)"
+        />
+      }
+    </div>
+  }
+
+  @if (showAddDepartment()) {
+    <app-dynamic-form-modal
+      title="{{ isEditMode() ? 'Edit Department' : 'Add Department' }}"
+      submitLabel="{{ isEditMode() ? 'Update Department' : 'Add Department' }}"
+      [fields]="departmentFields"
+      (save)="onDepartmentSubmit($event)"
+      (close)="closeAddDepartmentModal()"
+    />
+  }
+</div>

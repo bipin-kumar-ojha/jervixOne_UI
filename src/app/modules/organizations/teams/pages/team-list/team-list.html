@@ -1,0 +1,110 @@
+<div class="team-list-enterprise">
+  <div class="team-list-header-row">
+    <div class="team-list-title-group">
+      <div class="team-list-logo" aria-hidden="true"><span></span></div>
+
+      <div>
+        <p class="team-list-eyebrow">Team structure</p>
+        <div class="team-list-title">Teams</div>
+        <div class="team-list-subtitle">Manage organizational teams, leads, departments, and members.</div>
+      </div>
+    </div>
+
+    <button class="create-team-btn" type="button" (click)="openAddTeamModal()">
+      <span aria-hidden="true">+</span>
+      Create Team
+    </button>
+  </div>
+
+  <div class="team-list-stats" aria-label="Team summary">
+    <div class="team-stat">
+      <span class="team-stat__icon team-stat__icon--teams" aria-hidden="true"></span>
+      <div>
+        <p>Total Teams</p>
+        <strong>{{ teams().length }}</strong>
+      </div>
+    </div>
+
+    <div class="team-stat team-stat--green">
+      <span class="team-stat__icon team-stat__icon--records" aria-hidden="true"></span>
+      <div>
+        <p>Team Records</p>
+        <strong>{{ teams().length }}</strong>
+      </div>
+    </div>
+
+    <div class="team-stat team-stat--amber">
+      <span class="team-stat__icon team-stat__icon--lead" aria-hidden="true"></span>
+      <div>
+        <p>Lead Coverage</p>
+        <strong>{{ teams().length }}</strong>
+      </div>
+    </div>
+  </div>
+
+  @if (loading()) {
+    <div class="team-list-state">Loading teams...</div>
+  }
+
+  @if (!loading() && teams().length === 0) {
+    <div class="team-list-state">
+      <h3>No teams found</h3>
+      <p>Create your first team to connect departments, leads, and members.</p>
+    </div>
+  }
+
+  @if (!loading() && teams().length > 0) {
+    <div class="team-list-section-header">
+      <div>
+        <h2>Teams</h2>
+        <p>Showing {{ teams().length }} teams</p>
+      </div>
+    </div>
+
+    <div class="team-list-cards">
+      @for (team of teams(); track team._id) {
+        <div class="team-list-card">
+          <div class="team-list-card-row">
+            <div class="team-list-card-icon" aria-hidden="true"><span></span></div>
+
+            <div class="team-list-card-content">
+              <div class="team-list-card-title">{{ team.teamName }}</div>
+
+              <div class="team-list-card-lead">
+                Team Lead
+                <span>
+                  {{ typeof team.teamLead === 'object' ? team.teamLead.name : team.teamLead }}
+                </span>
+              </div>
+            </div>
+          </div>
+
+          <div class="team-list-card-dept">
+            <span class="team-list-card-dept-icon" aria-hidden="true"></span>
+            <div>
+              Department
+              <span>
+                {{ typeof team.department === 'object' ? team.department.name : team.department }}
+              </span>
+            </div>
+          </div>
+
+          <div class="team-list-card-members">
+            <span class="members-icon" aria-hidden="true"></span>
+            {{ team.members.length }} members
+          </div>
+        </div>
+      }
+    </div>
+  }
+
+  @if (showAddTeam()) {
+    <app-dynamic-form-modal
+      title="Add Team"
+      submitLabel="Create Team"
+      [fields]="teamFields"
+      (save)="onTeamSubmit($event)"
+      (close)="closeAddTeamModal()"
+    />
+  }
+</div>

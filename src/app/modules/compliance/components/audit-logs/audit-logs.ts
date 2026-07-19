@@ -1,0 +1,93 @@
+import { CommonModule, LowerCasePipe } from '@angular/common';
+import { Component } from '@angular/core';
+
+@Component({
+  selector: 'app-audit-logs',
+  imports: [LowerCasePipe, CommonModule],
+  templateUrl: './audit-logs.html',
+  styleUrl: './audit-logs.scss',
+})
+export class AuditLogs {
+  logs = [
+    {
+      timestamp: '2026-03-12 14:32:15',
+      user: 'Sarah Johnson',
+      initials: 'SJ',
+      avatarColor: '#8e6fff',
+      action: 'Updated',
+      actionType: 'Updated',
+      module: 'Employees',
+      details: 'Modified employee record #1247',
+    },
+    {
+      timestamp: '2026-03-12 14:28:42',
+      user: 'Michael Chen',
+      initials: 'MC',
+      avatarColor: '#6fc2ff',
+      action: 'Created',
+      actionType: 'Created',
+      module: 'Tasks',
+      details: 'Created new task "Security Audit Review"',
+    },
+    {
+      timestamp: '2026-03-12 14:15:33',
+      user: 'Admin',
+      initials: 'A',
+      avatarColor: '#a259e6',
+      action: 'Deleted',
+      actionType: 'Deleted',
+      module: 'Users',
+      details: 'Removed user access for john.doe@example.com',
+    },
+    {
+      timestamp: '2026-03-12 13:58:21',
+      user: 'Emily Rodriguez',
+      initials: 'ER',
+      avatarColor: '#8e6fff',
+      action: 'Updated',
+      actionType: 'Updated',
+      module: 'Roles',
+      details: 'Modified Manager role permissions',
+    },
+    {
+      timestamp: '2026-03-12 13:45:10',
+      user: 'David Kim',
+      initials: 'DK',
+      avatarColor: '#6fc2ff',
+      action: 'Created',
+      actionType: 'Created',
+      module: 'Projects',
+      details: 'Created project "Q1 Infrastructure Upgrade"',
+    },
+    {
+      timestamp: '2026-03-12 13:30:05',
+      user: 'Lisa Anderson',
+      initials: 'LA',
+      avatarColor: '#a259e6',
+      action: 'Updated',
+      actionType: 'Updated',
+      module: 'Settings',
+      details: 'Changed email notification settings',
+    },
+    {
+      timestamp: '2026-03-12 12:22:18',
+      user: 'James Wilson',
+      initials: 'JW',
+      avatarColor: '#b388ff',
+      action: 'Exported',
+      actionType: 'Exported',
+      module: 'Audit Logs',
+      details: 'Exported compliance report for Q4 2025',
+    },
+    {
+      timestamp: '2026-03-12 11:45:32',
+      user: 'Anna Martinez',
+      initials: 'AM',
+      avatarColor: '#8e6fff',
+      action: 'Created',
+      actionType: 'Created',
+      module: 'Employees',
+      details: 'Added new employee Robert Taylor',
+    },
+  ];
+}

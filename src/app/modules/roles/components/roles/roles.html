@@ -1,0 +1,189 @@
+<div class="roles">
+
+  <!-- HEADER -->
+  <div class="roles__header">
+
+    <div>
+      <span class="roles__eyebrow">Access management</span>
+      <h1 class="roles__title">Roles</h1>
+      <p class="roles__subtitle">
+        Manage user roles and access levels
+      </p>
+    </div>
+
+    <button class="roles__create-btn" (click)="openAddRoleModal()">
+      <span aria-hidden="true">+</span> Create Role
+    </button>
+
+  </div>
+
+
+  <!-- ROLE CARDS -->
+  <div class="roles__grid">
+
+    @if (loading()) {
+      <div class="roles__loading">Loading roles...</div>
+    }
+
+    @else if (roles().length === 0) {
+      <div class="roles__loading">No roles found</div>
+    }
+
+    @else {
+
+      @for (role of roles(); track role._id) {
+
+        <div class="role-card">
+
+          <!-- CARD HEADER -->
+          <div class="role-card__header">
+
+            <div class="role-card__icon">
+              <span aria-hidden="true"></span>
+            </div>
+
+            <div>
+              <div class="role-card__name">
+                {{ role.name }}
+              </div>
+
+              <div class="role-card__users">
+                {{ getPermissionCount(role) }} permissions
+              </div>
+            </div>
+
+          </div>
+
+          <!-- DESCRIPTION -->
+          <div class="role-card__desc">
+            {{ role.description || 'No description provided' }}
+          </div>
+
+          <!-- ACTIONS -->
+          <div class="role-card__actions">
+
+            <button
+              class="role-card__btn"
+              (click)="selectRole(role)">
+              View
+            </button>
+
+            <button
+              class="role-card__btn">
+              Edit
+            </button>
+
+            <button
+              aria-label="Delete role"
+              class="role-card__delete">
+              <span aria-hidden="true"></span>
+            </button>
+
+          </div>
+
+        </div>
+
+      }
+
+    }
+
+  </div>
+
+
+  <!-- PERMISSION PANEL -->
+  @if (selectedRole()) {
+
+  <div class="roles__permissions">
+
+    <div class="roles__perm-header">
+      <div>
+        <p class="roles__perm-eyebrow">Access Control</p>
+        <h2 class="roles__perm-title">
+          {{ selectedRole()?.name }} Permissions
+        </h2>
+        <p class="roles__perm-subtitle">
+          Configure module-level actions available to this role.
+        </p>
+      </div>
+
+      <div class="roles__perm-summary">
+        <span class="roles__perm-count">{{ getSelectedPermissionCount() }}</span>
+        <span class="roles__perm-label">Selected permissions</span>
+      </div>
+    </div>
+
+    @if (selectedRoleLoading()) {
+      <div class="roles__perm-loading">Loading permissions...</div>
+    }
+
+    <div class="roles__perm-groups">
+
+      @for (group of permissionGroups(); track group.name) {
+
+        <section class="roles__perm-group">
+
+          <div class="roles__perm-group-header">
+            <div>
+              <h3 class="roles__perm-group-title">{{ group.name }}</h3>
+              <p class="roles__perm-group-meta">
+                {{ getSelectedPermissionCountForGroup(group) }} of {{ group.permissions.length }} enabled
+              </p>
+            </div>
+          </div>
+
+          <div class="roles__perm-grid">
+
+            @for (perm of group.permissions; track perm.key) {
+
+              <label
+                class="roles__perm-item"
+                [class.roles__perm-item--active]="isPermissionSelected(perm.key)">
+
+                <input
+                  type="checkbox"
+                  [checked]="isPermissionSelected(perm.key)"
+                  (change)="togglePermission(perm.key,$event)"
+                />
+
+                <span class="roles__perm-check"></span>
+                <span class="roles__perm-name">{{ perm.label }}</span>
+
+              </label>
+
+            }
+
+          </div>
+
+        </section>
+
+      }
+
+    </div>
+
+    <div class="roles__perm-footer">
+      <button
+        class="roles__save-btn"
+        (click)="savePermissions()">
+        Save Permissions
+      </button>
+    </div>
+
+  </div>
+
+  }
+
+
+  <!-- ADD ROLE MODAL -->
+ @if (showAddRole()) {
+
+  <app-dynamic-form-modal
+    title="Add Role"
+    submitLabel="Add Role"
+    [fields]="roleFields"
+    (save)="handleRoleSubmit($event)"
+    (close)="closeAddRoleModal()"
+  />
+
+}
+
+</div>

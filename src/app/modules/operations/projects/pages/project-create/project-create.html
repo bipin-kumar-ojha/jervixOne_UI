@@ -1,0 +1,84 @@
+<div class="project-create-full">
+	<button class="back-btn-top" type="button" (click)="close.emit()">
+		<span class="back-icon" aria-hidden="true"></span>
+		Back to Project List
+	</button>
+
+	<form [formGroup]="form" (ngSubmit)="submit()">
+		<div class="project-create-hero">
+			<p class="project-create-hero__eyebrow">Project setup</p>
+			<h2 class="project-create-hero__title">Create Project</h2>
+			<p class="project-create-hero__subtitle">Capture timeline, priority, budget, and technology details for delivery tracking.</p>
+		</div>
+
+		<div class="project-form-fields">
+			<div class="form-row">
+				<div class="form-group form-group-wide">
+					<label class="custom-label">Project Name <span class="required">*</span></label>
+					<input class="custom-input" type="text" formControlName="name" placeholder="Enter project name" required />
+				</div>
+				<div class="form-group">
+					<label class="custom-label">Status <span class="required">*</span></label>
+					<select class="custom-select" formControlName="status" required>
+						<option value="" disabled selected>Select status</option>
+						<option value="pending">Pending</option>
+						<option value="active">Active</option>
+						<option value="completed">Completed</option>
+						<option value="on-hold">On Hold</option>
+						<option value="cancelled">Cancelled</option>
+					</select>
+				</div>
+				<div class="form-group">
+					<label class="custom-label">Priority <span class="required">*</span></label>
+					<select class="custom-select" formControlName="priority" required>
+						<option value="" disabled selected>Select priority</option>
+						<option value="high">High</option>
+						<option value="medium">Medium</option>
+						<option value="low">Low</option>
+						<option value="critical">Critical</option>
+					</select>
+				</div>
+			</div>
+
+				<div class="form-row">
+					<div class="form-group">
+						<label class="custom-label">Start Date <span class="required">*</span></label>
+						<input class="custom-input" type="date" formControlName="startDate" required />
+					</div>
+					<div class="form-group">
+						<label class="custom-label">Delivery Date <span class="required">*</span></label>
+						<input class="custom-input" type="date" formControlName="deliveryDate" required />
+					</div>
+					<div class="form-group">
+						<label class="custom-label">Currency <span class="required">*</span></label>
+						<select class="custom-select" formControlName="currency" required>
+							<option value="INR">INR</option>
+							<option value="USD">USD</option>
+						</select>
+					</div>
+				</div>
+
+				<div class="form-row">
+					<div class="form-group">
+						<label class="custom-label">Budget <span class="required">*</span></label>
+						<input class="custom-input" type="number" formControlName="budget" placeholder="Enter budget amount" min="0" required />
+					</div>
+					<div class="form-group form-group-wide">
+						<label class="custom-label">Tech Stacks</label>
+						<input class="custom-input" type="text" formControlName="techStacks" placeholder="Comma separated stacks (e.g. Angular, Node.js, AWS)" />
+					</div>
+				</div>
+
+				<div class="form-row">
+					<div class="form-group form-group-full">
+						<label class="custom-label">Description <span class="required">*</span></label>
+						<textarea class="custom-textarea" formControlName="description" placeholder="Enter project description" required></textarea>
+					</div>
+				</div>
+			</div>
+
+		<div class="action-buttons">
+			<button type="button" class="main-btn main-btn--primary" (click)="submit()">Onboard</button>
+		</div>
+	</form>
+</div>

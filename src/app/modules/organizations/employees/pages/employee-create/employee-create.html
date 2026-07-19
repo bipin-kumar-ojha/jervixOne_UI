@@ -1,0 +1,147 @@
+
+
+<div class="employee-create-enterprise">
+			<div class="header-row">
+				<button class="back-btn" type="button" (click)="close.emit()">
+					<span class="back-icon">&#8592;</span> {{ isEditMode ? 'Back to Employee Profile' : 'Back to Employee List' }}
+				</button>
+				<div class="stepper-icons">
+					<div class="step-icon-label" *ngFor="let label of steps; let i = index" [class.active]="step === i">
+						<div class="stepper-circle">
+							<ng-container [ngSwitch]="i">
+								<span *ngSwitchCase="0" class="stepper-svg"><!-- person icon -->
+									<svg width="28" height="28" fill="none" xmlns="http://www.w3.org/2000/svg"><circle cx="14" cy="14" r="14" fill="none"/><path d="M14 14a4 4 0 1 0 0-8 4 4 0 0 0 0 8Zm0 2c-3.314 0-6 1.686-6 3.75V22h12v-2.25C20 17.686 17.314 16 14 16Z" fill="currentColor"/></svg>
+								</span>
+								<span *ngSwitchCase="1" class="stepper-svg"><!-- briefcase icon -->
+									<svg width="28" height="28" fill="none" xmlns="http://www.w3.org/2000/svg"><rect x="4" y="10" width="20" height="10" rx="2" fill="currentColor"/><rect x="10" y="6" width="8" height="4" rx="1" fill="#fff"/></svg>
+								</span>
+								<span *ngSwitchCase="2" class="stepper-svg"><!-- card icon -->
+									<svg width="28" height="28" fill="none" xmlns="http://www.w3.org/2000/svg"><rect x="4" y="10" width="20" height="8" rx="2" fill="currentColor"/><rect x="7" y="14" width="6" height="2" rx="1" fill="#fff"/></svg>
+								</span>
+								<span *ngSwitchCase="3" class="stepper-svg"><!-- graduation icon -->
+									<svg width="28" height="28" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M14 7l10 5-10 5-10-5 10-5Zm0 10v4m-6-4v2a2 2 0 0 0 2 2h8a2 2 0 0 0 2-2v-2" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+								</span>
+								<span *ngSwitchCase="4" class="stepper-svg"><!-- building icon -->
+									<svg width="28" height="28" fill="none" xmlns="http://www.w3.org/2000/svg"><rect x="6" y="10" width="16" height="10" rx="2" fill="currentColor"/><rect x="10" y="14" width="2" height="2" rx="1" fill="#fff"/><rect x="16" y="14" width="2" height="2" rx="1" fill="#fff"/></svg>
+								</span>
+								<span *ngSwitchCase="5" class="stepper-svg"><!-- phone icon -->
+									<svg width="28" height="28" fill="none" xmlns="http://www.w3.org/2000/svg"><circle cx="14" cy="14" r="14" fill="none"/><path d="M10 8h8v2h-8V8Zm0 4h8v2h-8v-2Zm0 4h5v2h-5v-2Z" fill="currentColor"/></svg>
+								</span>
+								<span *ngSwitchCase="6" class="stepper-svg"><!-- doc icon -->
+									<svg width="28" height="28" fill="none" xmlns="http://www.w3.org/2000/svg"><rect x="6" y="6" width="16" height="16" rx="2" fill="currentColor"/><rect x="10" y="10" width="8" height="2" rx="1" fill="#fff"/><rect x="10" y="14" width="8" height="2" rx="1" fill="#fff"/></svg>
+								</span>
+							</ng-container>
+						</div>
+						<div class="stepper-label">{{ label }}</div>
+					</div>
+				</div>
+			</div>
+
+			<!-- Profile Upload Card: Only in Basic Info step -->
+			<ng-container *ngIf="step === 0">
+				<div class="profile-card">
+					<div class="profile-img-upload">
+						<input type="file" (change)="onFileChange($event, 'profileImage')" accept="image/*" hidden #fileInput />
+						<div class="profile-img-preview" (click)="fileInput.click()">
+							<div *ngIf="previewLoading['profileImage']; else profilePreviewState" class="profile-loader" aria-label="Uploading preview">
+								<span aria-hidden="true"></span>
+							</div>
+							<ng-template #profilePreviewState>
+								<img *ngIf="previewUrls['profileImage']; else profilePlaceholder" [src]="previewUrls['profileImage']" alt="Profile Preview" />
+								<ng-template #profilePlaceholder>
+									<span class="profile-placeholder"><span class="icon" aria-hidden="true"></span></span>
+								</ng-template>
+							</ng-template>
+						</div>
+						<div class="profile-upload-info">
+							<div class="profile-upload-title">Profile Photo</div>
+							<div class="profile-upload-desc">JPG, PNG or GIF. Max size 2MB.</div>
+							<div class="profile-upload-btn" (click)="fileInput.click()">Upload Photo</div>
+						</div>
+					</div>
+				</div>
+			</ng-container>
+
+			<form [formGroup]="form" (ngSubmit)="submit()" enctype="multipart/form-data">
+				<div class="employee-form-card">
+					<div class="step-section">
+						<div class="step-title">{{ steps[step] }}</div>
+						<div class="step-content-grid">
+							<ng-container *ngFor="let field of fieldsByStep[step]">
+								<ng-container *ngIf="field.type !== 'file'">
+									<div class="form-group field-spacing" [ngClass]="{'full-row': field.type === 'textarea'}" [ngSwitch]="field.type">
+										<!-- Text, Email, Number, Tel -->
+										<ng-container *ngSwitchCase="'text'">
+											<label class="custom-label">{{ field.label }} <span *ngIf="field.required" class="required">*</span></label>
+											<ng-container *ngIf="field.name === 'dob'; else notDob">
+												<mat-form-field appearance="fill" class="custom-date-field">
+													<input matInput [matDatepicker]="pickerDob" [formControlName]="field.name" [placeholder]="field.placeholder || ''" [required]="!!field.required" />
+													<mat-datepicker-toggle matSuffix [for]="pickerDob"></mat-datepicker-toggle>
+													<mat-datepicker #pickerDob></mat-datepicker>
+												</mat-form-field>
+											</ng-container>
+											<ng-template #notDob>
+												<ng-container *ngIf="field.name === 'dateOfJoining'; else defaultTextField">
+													<mat-form-field appearance="fill" class="custom-date-field">
+														<input matInput [matDatepicker]="pickerDoj" [formControlName]="field.name" [placeholder]="field.placeholder || ''" [required]="!!field.required" />
+														<mat-datepicker-toggle matSuffix [for]="pickerDoj"></mat-datepicker-toggle>
+														<mat-datepicker #pickerDoj></mat-datepicker>
+													</mat-form-field>
+													<div class="custom-error" *ngIf="form.get(field.name)?.invalid && (form.get(field.name)?.touched || form.get(field.name)?.dirty)">Required</div>
+												</ng-container>
+												<ng-template #defaultTextField>
+													<input class="custom-input" [type]="field.type || 'text'" [formControlName]="field.name" [placeholder]="field.placeholder || ''" [required]="!!field.required" />
+													<div class="custom-error" *ngIf="form.get(field.name)?.invalid && (form.get(field.name)?.touched || form.get(field.name)?.dirty)">Required</div>
+												</ng-template>
+											</ng-template>
+										</ng-container>
+										<ng-container *ngSwitchCase="'email'">
+											<label class="custom-label">{{ field.label }} <span *ngIf="field.required" class="required">*</span></label>
+											<input class="custom-input" type="email" [formControlName]="field.name" [placeholder]="field.placeholder || ''" [required]="!!field.required" />
+											<div class="custom-error" *ngIf="form.get(field.name)?.invalid && (form.get(field.name)?.touched || form.get(field.name)?.dirty)">Required</div>
+										</ng-container>
+										<ng-container *ngSwitchCase="'number'">
+											<label class="custom-label">{{ field.label }} <span *ngIf="field.required" class="required">*</span></label>
+											<input class="custom-input" type="number" [formControlName]="field.name" [placeholder]="field.placeholder || ''" [required]="!!field.required" />
+											<div class="custom-error" *ngIf="form.get(field.name)?.invalid && (form.get(field.name)?.touched || form.get(field.name)?.dirty)">Required</div>
+										</ng-container>
+										<ng-container *ngSwitchCase="'tel'">
+											<label class="custom-label">{{ field.label }} <span *ngIf="field.required" class="required">*</span></label>
+											<input class="custom-input" type="tel" [formControlName]="field.name" [placeholder]="field.placeholder || ''" [required]="!!field.required" />
+											<div class="custom-error" *ngIf="form.get(field.name)?.invalid && (form.get(field.name)?.touched || form.get(field.name)?.dirty)">Required</div>
+										</ng-container>
+										<!-- Textarea -->
+										<ng-container *ngSwitchCase="'textarea'">
+											<label class="custom-label">{{ field.label }} <span *ngIf="field.required" class="required">*</span></label>
+											<textarea class="custom-textarea" [formControlName]="field.name" [placeholder]="field.placeholder || ''" [required]="!!field.required"></textarea>
+											<div class="custom-error" *ngIf="form.get(field.name)?.invalid && (form.get(field.name)?.touched || form.get(field.name)?.dirty)">Required</div>
+										</ng-container>
+										<!-- Select -->
+										<ng-container *ngSwitchCase="'select'">
+											<label class="custom-label">{{ field.label }} <span *ngIf="field.required" class="required">*</span></label>
+											<select class="custom-select" [formControlName]="field.name" [required]="!!field.required">
+												<option value="" disabled>Select {{ field.label.toLowerCase() }}</option>
+												<ng-container *ngFor="let opt of field.options">
+													<option [value]="opt.value">{{ opt.label }}</option>
+												</ng-container>
+											</select>
+											<div class="custom-error" *ngIf="form.get(field.name)?.invalid && (form.get(field.name)?.touched || form.get(field.name)?.dirty)">Required</div>
+										</ng-container>
+									</div>
+								</ng-container>
+							</ng-container>
+						</div>
+					</div>
+				</div>
+
+				<!-- Step Navigation -->
+				<div class="step-actions">
+					<button mat-stroked-button color="primary" type="button" (click)="prevStep()" [disabled]="step === 0">Previous</button>
+					<button mat-flat-button color="primary" type="button" (click)="nextStep()" *ngIf="step < steps.length - 1">Next</button>
+					<button mat-raised-button color="accent" type="submit" *ngIf="step === steps.length - 1">
+						{{ isEditMode ? 'Update Employee' : 'Submit' }}
+					</button>
+				</div>
+				<div class="step-indicator">Step {{ step + 1 }} of {{ steps.length }}</div>
+				</form>
+		</div>
