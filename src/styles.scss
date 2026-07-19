@@ -14,6 +14,7 @@
 
 html {
   height: 100%;
+  min-width: 320px;
   @include mat.theme((
     color: (
       primary: mat.$azure-palette,
@@ -44,6 +45,8 @@ body {
   // Reset the user agent margin.
   margin: 0;
   height: 100%;
+  min-width: 320px;
+  overflow-x: hidden;
 }
 /* You can add global styles to this file, and also import other style files */
 
@@ -75,4 +78,108 @@ select {
 
 img{
     width: 100%;
+    max-width: 100%;
+    height: auto;
+}
+
+app-root,
+app-layout,
+router-outlet + * {
+  display: block;
+  min-width: 0;
+}
+
+table {
+  border-collapse: collapse;
+}
+
+input,
+select,
+textarea,
+button {
+  max-width: 100%;
+}
+
+@media (max-width: 768px) {
+  body {
+    font-size: 14px;
+    -webkit-text-size-adjust: 100%;
+  }
+
+  h1 {
+    font-size: clamp(1.5rem, 7vw, 2rem);
+    line-height: 1.15;
+  }
+
+  h2 {
+    font-size: clamp(1.15rem, 5vw, 1.5rem);
+  }
+
+  p,
+  td,
+  th,
+  label,
+  span,
+  strong {
+    overflow-wrap: anywhere;
+  }
+
+  input,
+  select,
+  textarea {
+    min-height: 44px;
+    font-size: 16px;
+  }
+
+  button,
+  a {
+    touch-action: manipulation;
+  }
+
+  [class*="table-wrapper"],
+  [class*="table-container"],
+  [class$="__table"] {
+    max-width: 100%;
+    overflow-x: auto;
+    overscroll-behavior-inline: contain;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  [class*="table-wrapper"] table,
+  [class*="table-container"] table {
+    min-width: 640px;
+  }
+
+  [class*="modal-backdrop"],
+  .modal-overlay {
+    padding: 12px !important;
+  }
+
+  [class*="modal"]:not([class*="backdrop"]):not([class*="overlay"]),
+  .modal-container {
+    max-width: calc(100vw - 24px) !important;
+    max-height: calc(100dvh - 24px) !important;
+  }
+}
+
+@media (max-width: 560px) {
+  [class*="form-grid"],
+  [class*="content-grid"],
+  [class*="info-grid"],
+  [class*="data-grid"] {
+    grid-template-columns: minmax(0, 1fr) !important;
+  }
+
+  [class*="header-actions"],
+  [class*="panel-actions"],
+  [class*="form-actions"],
+  [class*="step-actions"] {
+    flex-wrap: wrap;
+  }
+
+  [class*="header-actions"] > button,
+  [class*="form-actions"] > button,
+  [class*="step-actions"] > button {
+    flex: 1 1 140px;
+  }
 }

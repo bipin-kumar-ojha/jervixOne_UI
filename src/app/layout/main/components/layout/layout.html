@@ -1,11 +1,30 @@
 <div class="main-layout">
 	<div class="main-layout__body">
-		<div class="main-layout__sidebar">
-			<app-sidebar></app-sidebar>
+		<button
+			class="main-layout__backdrop"
+			type="button"
+			[class.main-layout__backdrop--visible]="isMobileMenuOpen()"
+			(click)="closeMobileMenu()"
+			aria-label="Close navigation menu"
+		></button>
+		<div
+			id="mobile-navigation"
+			class="main-layout__sidebar"
+			[class.main-layout__sidebar--open]="isMobileMenuOpen()"
+		>
+			<div class="main-layout__mobile-drawer-bar">
+				<span>Navigation</span>
+				<button type="button" (click)="closeMobileMenu()" aria-label="Close navigation menu">&times;</button>
+			</div>
+			<app-sidebar (itemSelected)="closeMobileMenu()"></app-sidebar>
 		</div>
 		<main class="main-layout__content">
 			<div class="main-layout__header-wrapper">
-				<app-header class="main-layout__header"></app-header>
+				<app-header
+					class="main-layout__header"
+					[mobileMenuOpen]="isMobileMenuOpen()"
+					(menuToggle)="toggleMobileMenu()"
+				></app-header>
 			</div>
 			<div class="main-layout__content-wrapper">
 				<router-outlet></router-outlet>

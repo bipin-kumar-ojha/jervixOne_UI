@@ -1,7 +1,6 @@
-import { Component } from '@angular/core';
+import { Component, HostListener, signal } from '@angular/core';
 import { RouterOutlet } from '@angular/router';
 import { Sidebar } from '../sidebar/sidebar';
-import { AuthService } from '../../../../core/services/auth.service';
 import { Header } from '../../../../shared/header/header';
 
 @Component({
@@ -11,5 +10,18 @@ import { Header } from '../../../../shared/header/header';
   styleUrl: './layout.scss',
 })
 export class Layout {
-  
+  readonly isMobileMenuOpen = signal(false);
+
+  toggleMobileMenu(): void {
+    this.isMobileMenuOpen.update((isOpen) => !isOpen);
+  }
+
+  closeMobileMenu(): void {
+    this.isMobileMenuOpen.set(false);
+  }
+
+  @HostListener('document:keydown.escape')
+  onEscape(): void {
+    this.closeMobileMenu();
+  }
 }

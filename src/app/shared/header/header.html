@@ -1,6 +1,18 @@
 <header class="header">
   <div class="header__container">
     <div class="header__left">
+      <button
+        class="header__menu-btn"
+        type="button"
+        aria-label="Open navigation menu"
+        aria-controls="mobile-navigation"
+        [attr.aria-expanded]="mobileMenuOpen"
+        (click)="menuToggle.emit()"
+      >
+        <span></span>
+        <span></span>
+        <span></span>
+      </button>
       <div class="header__page">
         <span class="header__eyebrow">Workspace</span>
         <strong>{{ orgName || 'Jervix One' }}</strong>
@@ -40,7 +52,13 @@
       </button>
 
       <div class="header__profile">
-        <button class="header__profile-btn">
+        <button
+          class="header__profile-btn"
+          type="button"
+          aria-label="Open account menu"
+          [attr.aria-expanded]="profileMenuOpen()"
+          (click)="toggleProfileMenu()"
+        >
           <span class="header__avatar">
             {{ username()[0] || 'U' }}
           </span>
@@ -53,7 +71,7 @@
           <span class="header__arrow"></span>
         </button>
 
-        <div class="header__dropdown">
+        <div class="header__dropdown" [class.header__dropdown--open]="profileMenuOpen()">
           <button (click)="openProfile()">My Profile</button>
           <button (click)="logout()">Logout</button>
         </div>

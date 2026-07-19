@@ -1,5 +1,5 @@
 
-import { Component, inject } from '@angular/core';
+import { Component, EventEmitter, inject, Output } from '@angular/core';
 import { Router } from '@angular/router';
 import { CommonModule } from '@angular/common';
 import { RouterModule } from '@angular/router';
@@ -13,6 +13,7 @@ import { PermissionService } from '../../../../core/services/permission.service'
 })
 
 export class Sidebar {
+  @Output() itemSelected = new EventEmitter<void>();
   permissionService = inject(PermissionService);
   router = inject(Router);
 
@@ -186,6 +187,6 @@ export class Sidebar {
 
   navigateTo(route: string, event?: Event): void {
     event?.preventDefault();
-    this.router.navigateByUrl(route);
+    this.router.navigateByUrl(route).then(() => this.itemSelected.emit());
   }
 }
