@@ -2,6 +2,7 @@ import { CommonModule } from '@angular/common';
 import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { AuthService } from '../../../../../core/services/auth.service';
 import { UserProfileService } from '../../user-profile.service';
+import { applyDefaultAvatar, getAvatarUrl } from '../../../../../core/utils/avatar.util';
 
 interface ProfileField { label: string; key: string; type?: 'date' | 'currency' | 'boolean'; }
 interface ProfileSection { title: string; fields: ProfileField[]; }
@@ -24,7 +25,11 @@ export class UserProfile implements OnInit {
   readonly isSuperAdmin = computed(() => this.roleName().replace(/[\s_-]/g, '').toLowerCase() === 'superadmin');
   readonly displayName = computed(() => this.profile()?.name || this.user()?.name || 'User');
   readonly displayEmail = computed(() => this.profile()?.officialEmail || this.profile()?.email || this.user()?.email || '');
-  readonly avatarUrl = computed(() => this.profile()?.profileImage?.url || this.profile()?.profileImage || '');
+  readonly avatarUrl = computed(() => getAvatarUrl(this.profile()));
+
+  useDefaultAvatar(event: Event): void {
+    applyDefaultAvatar(event, this.profile()?.gender);
+  }
 
   readonly adminSections: ProfileSection[] = [
     { title: 'Account information', fields: [

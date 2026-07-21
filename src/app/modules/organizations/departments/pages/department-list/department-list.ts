@@ -152,6 +152,14 @@ export class DepartmentList implements OnInit {
   }
 
   getActiveDepartments(): number {
-    return this.departments().filter(d => d.status === 'active').length;
+    return this.departments().filter((department) => this.isActiveStatus(department.status)).length;
+  }
+
+  getInactiveDepartments(): number {
+    return this.departments().filter((department) => !this.isActiveStatus(department.status)).length;
+  }
+
+  private isActiveStatus(status: unknown): boolean {
+    return String(status || 'active').trim().toLowerCase() === 'active';
   }
 }

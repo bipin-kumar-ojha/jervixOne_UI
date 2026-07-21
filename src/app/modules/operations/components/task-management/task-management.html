@@ -8,7 +8,7 @@
 			<p class="task-mgmt__subtitle">Create, track, and manage organizational tasks</p>
 			</div>
 		</div>
-		<button class="task-mgmt__add-btn">
+		<button *ngIf="canCreateTask()" class="task-mgmt__add-btn">
 			<span class="task-mgmt__add-icon">+</span> Add Task
 		</button>
 	</div>

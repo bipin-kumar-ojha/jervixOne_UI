@@ -1,4 +1,4 @@
-import { Component, OnInit, inject, signal } from '@angular/core';
+import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { EmployeesService } from '../../employees.service';
 import { Employee } from '../../employee.model';
 import { CommonModule } from '@angular/common';
@@ -8,6 +8,7 @@ import { FormField } from '../../../../../core/models/form-field.model';
 import { EmployeeCard } from '../../components/employee-card/employee-card';
 import { DepartmentsService } from '../../../departments/departments.service';
 import { DesignationService } from '../../../designations/designations.service';
+import { PermissionService } from '../../../../../core/services/permission.service';
 
 @Component({
   selector: 'app-employee-list',
@@ -22,8 +23,17 @@ export class EmployeeList implements OnInit {
   private service = inject(EmployeesService);
   private departmentService = inject(DepartmentsService);
   private designationService = inject(DesignationService);
+  private permissionService = inject(PermissionService);
+
+  readonly createPermission = 'employee.create';
 
   employees = signal<Employee[]>([]);
+  activeEmployees = computed(
+    () => this.employees().filter((employee) => this.isActiveStatus(employee.status)).length,
+  );
+  inactiveEmployees = computed(
+    () => this.employees().filter((employee) => !this.isActiveStatus(employee.status)).length,
+  );
   loading = signal(false);
   showAddEmployee = signal(false);
   departments = signal<any[]>([]);
@@ -173,10 +183,20 @@ export class EmployeeList implements OnInit {
     });
   }
 
+  private isActiveStatus(status: unknown): boolean {
+    return String(status || 'active').trim().toLowerCase() === 'active';
+  }
+
   // 🔥 OPEN MODAL
   openAddEmployeeModal() {
+    if (!this.canCreateEmployee()) return;
+
     this.loadDropdownData();
     this.showAddEmployee.set(true);
+  }
+
+  canCreateEmployee(): boolean {
+    return this.permissionService.has(this.createPermission);
   }
 
   closeAddEmployeeModal() {

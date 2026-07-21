@@ -6,6 +6,7 @@ import { DesignationService } from '../../../designations/designations.service';
 import { CommonModule } from '@angular/common';
 import { MatTabsModule } from '@angular/material/tabs';
 import { EmployeeCreate } from '../employee-create/employee-create';
+import { applyDefaultAvatar, getAvatarUrl } from '../../../../../core/utils/avatar.util';
 
 @Component({
   selector: 'app-employee-detail',
@@ -60,5 +61,13 @@ export class EmployeeDetail implements OnInit {
   onEmployeeUpdated() {
     this.showEditEmployee.set(false);
     this.loadEmployee();
+  }
+
+  avatarUrl(): string {
+    return getAvatarUrl(this.employee());
+  }
+
+  useDefaultAvatar(event: Event): void {
+    applyDefaultAvatar(event, this.employee()?.gender);
   }
 }

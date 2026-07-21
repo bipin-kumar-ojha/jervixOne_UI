@@ -36,6 +36,13 @@ const routes: Routes = [
           )
       },
       {
+        path: 'reports',
+        loadChildren: () =>
+          import('./timesheet-report/timesheet-report-module').then(
+            (m) => m.TimesheetReportModule
+          )
+      },
+      {
         path: '**',
         redirectTo: 'projects'
       }

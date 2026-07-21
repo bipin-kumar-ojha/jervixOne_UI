@@ -5,6 +5,7 @@ import { FormBuilder, FormGroup, Validators, ReactiveFormsModule } from '@angula
 import { CommonModule } from '@angular/common';
 import { ProjectsService } from '../../projects.service';
 import { ProjectCurrency } from '../../projects.model';
+import { PermissionService } from '../../../../../core/services/permission.service';
 
 @Component({
   selector: 'app-project-create',
@@ -19,6 +20,7 @@ export class ProjectCreate {
 
   private fb = inject(FormBuilder);
   private projectService = inject(ProjectsService);
+  private permissionService = inject(PermissionService);
   form: FormGroup;
 
   constructor() {
@@ -36,7 +38,9 @@ export class ProjectCreate {
   }
 
   submit() {
-  if (this.form.valid) {
+    if (!this.permissionService.has('projects.create')) return;
+
+    if (this.form.valid) {
 
     const formValue = this.form.value;
 

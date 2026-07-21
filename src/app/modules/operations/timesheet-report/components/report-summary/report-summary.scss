@@ -1,0 +1,10 @@
+.report-summary { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; }
+.report-summary__card { min-height: 112px; padding: 20px; border: 1px solid #e4e9f2; border-radius: 16px; background: #fff; box-shadow: 0 8px 24px rgba(31, 45, 75, .06); }
+.report-summary__card span, .report-summary__card small { display: block; color: #6b7280; }
+.report-summary__card strong { display: block; margin: 8px 0 5px; color: #172033; font-size: 1.65rem; }
+.report-summary__card--tasks { border-top: 4px solid #5b67e8; }
+.report-summary__card--estimated { border-top: 4px solid #efaa3c; }
+.report-summary__card--logged { border-top: 4px solid #21a179; }
+.report-summary__card--variance { border-top: 4px solid #3e92cc; }
+@media (max-width: 900px) { .report-summary { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 520px) { .report-summary { grid-template-columns: 1fr; } }

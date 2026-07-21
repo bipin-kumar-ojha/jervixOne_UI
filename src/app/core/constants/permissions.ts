@@ -7,5 +7,7 @@ export const PERMISSIONS = [
   { key: 'roles.view', label: 'View Roles' },
   { key: 'roles.create', label: 'Create Roles' },
   { key: 'roles.update', label: 'Update Roles' },
-  { key: 'roles.delete', label: 'Delete Roles' }
+  { key: 'roles.delete', label: 'Delete Roles' },
+
+  { key: 'timesheetReports.view', label: 'View Timesheet Reports' },
 ];

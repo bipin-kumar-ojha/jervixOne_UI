@@ -4,8 +4,11 @@
   } @else {
     <section class="profile-hero">
       <div class="profile-hero__avatar">
-        @if (avatarUrl()) { <img [src]="avatarUrl()" [alt]="displayName()" /> }
-        @else { <span>{{ displayName().charAt(0).toUpperCase() }}</span> }
+        <img
+          [src]="avatarUrl()"
+          [alt]="displayName()"
+          (error)="useDefaultAvatar($event)"
+        />
       </div>
       <div><p class="eyebrow">My profile</p><h1>{{ displayName() }}</h1><p>{{ displayEmail() }}</p><span class="role-badge">{{ roleName() || 'User' }}</span></div>
     </section>

@@ -27,6 +27,7 @@ import { MatButtonModule } from '@angular/material/button';
 import { MatCardModule } from '@angular/material/card';
 import { MatDatepickerModule } from '@angular/material/datepicker';
 import { MatNativeDateModule } from '@angular/material/core';
+import { PermissionService } from '../../../../../core/services/permission.service';
 
 @Component({
   selector: 'app-employee-create',
@@ -46,6 +47,7 @@ export class EmployeeCreate implements OnInit, OnChanges {
   private roleService = inject(RolesService);
   private fb = inject(FormBuilder);
   private cdr = inject(ChangeDetectorRef);
+  private permissionService = inject(PermissionService);
 
   step = 0;
   steps = [
@@ -333,6 +335,9 @@ export class EmployeeCreate implements OnInit, OnChanges {
   }
 
   submit() {
+    const requiredPermission = this.isEditMode ? 'employee.update' : 'employee.create';
+    if (!this.permissionService.has(requiredPermission)) return;
+
     if (this.form.invalid) return;
     const formData = this.buildEmployeePayload();
     const request$ = this.isEditMode

@@ -1,0 +1,22 @@
+<section class="report-summary" aria-label="Timesheet summary">
+  <article class="report-summary__card report-summary__card--tasks">
+    <span>Total Tasks</span>
+    <strong>{{ totalTasks }}</strong>
+    <small>{{ completedTasks }} completed</small>
+  </article>
+  <article class="report-summary__card report-summary__card--estimated">
+    <span>Estimated Time</span>
+    <strong>{{ formatMinutes(estimatedMinutes) }}</strong>
+    <small>Across visible tasks</small>
+  </article>
+  <article class="report-summary__card report-summary__card--logged">
+    <span>Logged Time</span>
+    <strong>{{ formatMinutes(loggedMinutes) }}</strong>
+    <small>Tracked work duration</small>
+  </article>
+  <article class="report-summary__card report-summary__card--variance">
+    <span>Time Variance</span>
+    <strong>{{ formatMinutes(varianceMinutes()) }}</strong>
+    <small>{{ loggedMinutes <= estimatedMinutes ? 'Remaining' : 'Over estimate' }}</small>
+  </article>
+</section>

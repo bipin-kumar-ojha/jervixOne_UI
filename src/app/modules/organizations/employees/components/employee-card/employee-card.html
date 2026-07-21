@@ -4,13 +4,11 @@
   <div class="employee-card__top">
     <!-- Avatar -->
     <div class="employee-card__avatar">
-      <img *ngIf="employee.profileImage?.url; else defaultAvatar"
-           [src]="employee.profileImage.url" />
-      <ng-template #defaultAvatar>
-        <div class="avatar-placeholder">
-          {{ employee.name?.charAt(0) }}
-        </div>
-      </ng-template>
+      <img
+        [src]="avatarUrl()"
+        [alt]="employee.name || 'Employee profile'"
+        (error)="useDefaultAvatar($event)"
+      />
     </div>
     <!-- Info -->
     <div class="employee-card__basic">

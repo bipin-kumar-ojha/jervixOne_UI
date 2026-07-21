@@ -1,4 +1,4 @@
-import { Component, inject, OnInit, signal } from '@angular/core';
+import { Component, computed, inject, OnInit, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 
 import { TeamsService } from '../../teams.service';
@@ -25,6 +25,20 @@ export class TeamList implements OnInit {
   private departmentService = inject(DepartmentsService);
 
   teams = signal<Teams[]>([]);
+  totalTeamMembers = computed(() =>
+    this.teams().reduce((total, team) => total + (team.members?.length || 0), 0),
+  );
+  teamsWithLeads = computed(
+    () =>
+      this.teams().filter((team) => {
+        const lead: unknown = team.teamLead;
+        if (typeof lead === 'string') return Boolean(lead.trim());
+        if (!lead || typeof lead !== 'object') return false;
+
+        const leadRecord = lead as { _id?: string; name?: string };
+        return Boolean(leadRecord._id || leadRecord.name);
+      }).length,
+  );
   employees = signal<Employee[]>([]);
 
   loading = signal(false);

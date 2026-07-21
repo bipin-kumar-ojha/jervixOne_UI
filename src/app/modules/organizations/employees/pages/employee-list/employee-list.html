@@ -11,7 +11,12 @@
         </div>
       </div>
 
-      <button class="btn-primary" type="button" (click)="openAddEmployeeModal()">
+      <button
+        *ngIf="canCreateEmployee()"
+        class="btn-primary"
+        type="button"
+        (click)="openAddEmployeeModal()"
+      >
         <span aria-hidden="true">+</span>
         Add Employee
       </button>
@@ -30,7 +35,7 @@
         <div class="icon" aria-hidden="true"></div>
         <div>
           <p>Active</p>
-          <h3>{{ employees().length - 1 }}</h3>
+          <h3>{{ activeEmployees() }}</h3>
         </div>
       </div>
 
@@ -38,7 +43,7 @@
         <div class="icon" aria-hidden="true"></div>
         <div>
           <p>Inactive</p>
-          <h3>1</h3>
+          <h3>{{ inactiveEmployees() }}</h3>
         </div>
       </div>
     </div>

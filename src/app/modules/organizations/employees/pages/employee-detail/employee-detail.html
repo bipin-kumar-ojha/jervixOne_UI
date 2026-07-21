@@ -30,11 +30,11 @@
       <div class="profile-main-row">
         <div class="profile-left">
           <div class="profile-avatar">
-            <img *ngIf="employee().profileImage?.url" [src]="employee().profileImage.url" />
-
-            <div *ngIf="!employee().profileImage?.url" class="avatar-placeholder">
-              {{ employee().name?.charAt(0).toUpperCase() }}
-            </div>
+            <img
+              [src]="avatarUrl()"
+              [alt]="employee().name || 'Employee profile'"
+              (error)="useDefaultAvatar($event)"
+            />
           </div>
 
           <div class="profile-info">

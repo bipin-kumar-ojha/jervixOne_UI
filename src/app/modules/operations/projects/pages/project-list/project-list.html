@@ -11,7 +11,12 @@
       </div>
     </div>
 
-    <button class="portfolio-header__action" type="button" (click)="openCreateProject()">
+    <button
+      *ngIf="canCreateProject()"
+      class="portfolio-header__action"
+      type="button"
+      (click)="openCreateProject()"
+    >
       <span aria-hidden="true">+</span>
       Create Project
     </button>
@@ -189,7 +194,9 @@
           <div class="project-list__empty">
             <h3>No projects found</h3>
             <p>Create a project or adjust the filters to see matching work.</p>
-            <button type="button" (click)="openCreateProject()">Create Project</button>
+            <button *ngIf="canCreateProject()" type="button" (click)="openCreateProject()">
+              Create Project
+            </button>
           </div>
         }
       </div>

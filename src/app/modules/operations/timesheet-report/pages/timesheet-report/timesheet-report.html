@@ -1,0 +1,123 @@
+<main class="timesheet-report">
+  <header class="timesheet-report__hero">
+    <div>
+      <p class="timesheet-report__eyebrow">Operations analytics</p>
+      <h1>Timesheet Report</h1>
+      <p>Review estimated and logged time across employees, projects, and tasks.</p>
+    </div>
+    <button type="button" class="timesheet-report__refresh" (click)="loadReport()">
+      Refresh Report
+    </button>
+  </header>
+
+  <app-report-summary
+    [totalTasks]="filteredRows().length"
+    [completedTasks]="completedTasks()"
+    [estimatedMinutes]="totalEstimatedMinutes()"
+    [loggedMinutes]="totalLoggedMinutes()"
+  />
+
+  <section class="timesheet-chart">
+    <div class="timesheet-chart__header">
+      <div>
+        <p class="timesheet-chart__eyebrow">Worklog distribution</p>
+        <h2>Employee Time Chart</h2>
+        <p>Logged task time grouped by the task's completion or start date.</p>
+      </div>
+      <div class="timesheet-chart__controls">
+        <label>
+          <span>Employee</span>
+          <select [value]="selectedEmployee()" (change)="updateEmployee($event)">
+            <option value="all">All employees</option>
+            @for (employee of employees(); track employee) {
+              <option [value]="employee">{{ employee }}</option>
+            }
+          </select>
+        </label>
+        <div class="timesheet-chart__period" aria-label="Chart period">
+          <button type="button" [class.active]="reportPeriod() === 'daily'" (click)="setReportPeriod('daily')">Daily</button>
+          <button type="button" [class.active]="reportPeriod() === 'weekly'" (click)="setReportPeriod('weekly')">Weekly</button>
+          <button type="button" [class.active]="reportPeriod() === 'monthly'" (click)="setReportPeriod('monthly')">Monthly</button>
+        </div>
+      </div>
+    </div>
+
+    @if (loading()) {
+      <div class="timesheet-report__state">Loading employee charts...</div>
+    } @else if (employeeCharts().length === 0) {
+      <div class="timesheet-report__state">No employee worklog data is available.</div>
+    } @else {
+      <div class="employee-charts">
+        @for (chart of employeeCharts(); track chart.employee) {
+          <article class="employee-chart">
+            <div class="employee-chart__title">
+              <div class="employee-chart__avatar">{{ chart.employee.charAt(0).toUpperCase() }}</div>
+              <div><h3>{{ chart.employee }}</h3><p>{{ formatMinutes(chart.totalMinutes) }} logged in this period</p></div>
+            </div>
+            <div class="employee-chart__plot">
+              @for (point of chart.points; track point.key) {
+                <div class="employee-chart__column">
+                  <div class="employee-chart__value">{{ point.minutes ? formatMinutes(point.minutes) : '—' }}</div>
+                  <div class="employee-chart__track">
+                    <div class="employee-chart__bar" [style.height.%]="barHeight(point.minutes)" [attr.title]="point.label + ': ' + formatMinutes(point.minutes)"></div>
+                  </div>
+                  <span>{{ point.label }}</span>
+                </div>
+              }
+            </div>
+          </article>
+        }
+      </div>
+    }
+  </section>
+
+  <section class="timesheet-report__panel">
+    <div class="timesheet-report__toolbar">
+      <label>
+        <span>Search report</span>
+        <input type="search" placeholder="Task, employee, or project" (input)="updateSearch($event)" />
+      </label>
+      <label>
+        <span>Status</span>
+        <select (change)="updateStatus($event)">
+          <option value="all">All statuses</option>
+          <option value="assigned">Assigned</option>
+          <option value="in-progress">In progress</option>
+          <option value="paused">Paused</option>
+          <option value="completed">Completed</option>
+          <option value="blocked">Blocked</option>
+        </select>
+      </label>
+    </div>
+
+    @if (loading()) {
+      <div class="timesheet-report__state">Loading timesheet data...</div>
+    } @else if (errorMessage()) {
+      <div class="timesheet-report__state timesheet-report__state--error">{{ errorMessage() }}</div>
+    } @else if (filteredRows().length === 0) {
+      <div class="timesheet-report__state">No timesheet entries match the selected filters.</div>
+    } @else {
+      <div class="timesheet-report__table-wrap">
+        <table>
+          <thead><tr><th>Task</th><th>Employee</th><th>Project</th><th>Date</th><th>Status</th><th>Estimated</th><th>Logged</th><th>Variance</th></tr></thead>
+          <tbody>
+            @for (row of filteredRows(); track row.id) {
+              <tr>
+                <td><strong>{{ row.task }}</strong></td>
+                <td>{{ row.employee }}</td>
+                <td>{{ row.project }}</td>
+                <td>{{ row.date ? (row.date | date:'mediumDate') : '—' }}</td>
+                <td><span class="status status--{{ row.status }}">{{ row.status | titlecase }}</span></td>
+                <td>{{ formatMinutes(row.estimatedMinutes) }}</td>
+                <td>{{ formatMinutes(row.loggedMinutes) }}</td>
+                <td [class.timesheet-report__overrun]="row.loggedMinutes > row.estimatedMinutes">
+                  {{ formatVariance(row) }}
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    }
+  </section>
+</main>

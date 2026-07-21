@@ -1,6 +1,7 @@
 import { Component, EventEmitter, Input, Output } from '@angular/core';
 import { RouterModule } from '@angular/router';
 import { CommonModule } from '@angular/common';
+import { applyDefaultAvatar, getAvatarUrl } from '../../../../../core/utils/avatar.util';
 
 @Component({
   selector: 'app-employee-card',
@@ -14,4 +15,12 @@ export class EmployeeCard {
   @Input() departmentName: string = '';
   @Input() designationName: string = '';
   @Output() delete = new EventEmitter<void>();
+
+  avatarUrl(): string {
+    return getAvatarUrl(this.employee);
+  }
+
+  useDefaultAvatar(event: Event): void {
+    applyDefaultAvatar(event, this.employee?.gender);
+  }
 }

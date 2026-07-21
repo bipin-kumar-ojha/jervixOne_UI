@@ -1,5 +1,6 @@
-import { Component } from '@angular/core';
+import { Component, inject } from '@angular/core';
 import { CommonModule, LowerCasePipe } from '@angular/common';
+import { PermissionService } from '../../../../core/services/permission.service';
 
 @Component({
   selector: 'app-task-management',
@@ -8,6 +9,13 @@ import { CommonModule, LowerCasePipe } from '@angular/common';
   styleUrl: './task-management.scss',
 })
 export class TaskManagement {
+  private permissionService = inject(PermissionService);
+  readonly createPermission = 'taskManagement.create';
+
+  canCreateTask(): boolean {
+    return this.permissionService.has(this.createPermission);
+  }
+
   columns = [
     {
       title: 'Todo',

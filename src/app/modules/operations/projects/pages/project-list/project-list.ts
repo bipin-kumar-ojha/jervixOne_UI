@@ -4,6 +4,7 @@ import { Project, ProjectCurrency } from '../../projects.model';
 import { ProjectsService } from '../../projects.service';
 import { CommonModule } from '@angular/common';
 import { RouterModule } from '@angular/router';
+import { PermissionService } from '../../../../../core/services/permission.service';
 
 @Component({
   selector: 'app-project-list',
@@ -16,6 +17,8 @@ export class ProjectList implements OnInit {
   showCreateProject = signal(false);
 
   private projectService = inject(ProjectsService);
+  private permissionService = inject(PermissionService);
+  readonly createPermission = 'projects.create';
   projects = signal<Project[]>([]);
   searchTerm = signal('');
   selectedStatus = signal('all');
@@ -31,9 +34,15 @@ export class ProjectList implements OnInit {
       .filter((project) => this.getProjectCurrency(project) === 'USD')
       .reduce((total, project) => total + (Number(project.budget) || 0), 0)
   );
-  activeProjects = computed(() => this.projects().filter((project) => project.status === 'active').length);
-  completedProjects = computed(() => this.projects().filter((project) => project.status === 'completed').length);
-  criticalProjects = computed(() => this.projects().filter((project) => project.priority === 'critical').length);
+  activeProjects = computed(
+    () => this.projects().filter((project) => this.normalizeValue(project.status) === 'active').length,
+  );
+  completedProjects = computed(
+    () => this.projects().filter((project) => this.normalizeValue(project.status) === 'completed').length,
+  );
+  criticalProjects = computed(
+    () => this.projects().filter((project) => this.normalizeValue(project.priority) === 'critical').length,
+  );
   filteredProjects = computed(() => {
     const search = this.searchTerm().trim().toLowerCase();
     const status = this.selectedStatus();
@@ -45,8 +54,8 @@ export class ProjectList implements OnInit {
         project.projectName.toLowerCase().includes(search) ||
         project.description.toLowerCase().includes(search) ||
         project.techStacks.some((tech) => tech.toLowerCase().includes(search));
-      const matchesStatus = status === 'all' || project.status === status;
-      const matchesPriority = priority === 'all' || project.priority === priority;
+      const matchesStatus = status === 'all' || this.normalizeValue(project.status) === status;
+      const matchesPriority = priority === 'all' || this.normalizeValue(project.priority) === priority;
 
       return matchesSearch && matchesStatus && matchesPriority;
     });
@@ -69,6 +78,10 @@ export class ProjectList implements OnInit {
     return highest ? highest.replace('-', ' ') : 'None';
   });
 
+  private normalizeValue(value: unknown): string {
+    return String(value || '').trim().toLowerCase();
+  }
+
   ngOnInit() {
     this.loadProjects();
   }
@@ -85,7 +98,13 @@ export class ProjectList implements OnInit {
   }
 
   openCreateProject() {
+    if (!this.canCreateProject()) return;
+
     this.showCreateProject.set(true);
+  }
+
+  canCreateProject(): boolean {
+    return this.permissionService.has(this.createPermission);
   }
 
   closeCreateProject() {

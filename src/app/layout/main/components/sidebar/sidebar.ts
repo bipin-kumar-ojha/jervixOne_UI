@@ -45,6 +45,7 @@ export class Sidebar {
     taskManagement: 'taskManagement.view',
     taskAssignments: 'taskAssignments.view',
     projects: 'projects.view',
+    timesheetReports: 'timesheetReports.view',
 
     // Admin
     systemSettings: 'systemSettings.view',
@@ -149,6 +150,12 @@ export class Sidebar {
         icon: 'projects',
         route: '/app/operations/projects',
       },
+      {
+        permission: this.permissions.timesheetReports,
+        label: 'Report',
+        icon: 'report',
+        route: '/app/operations/reports',
+      },
     ],
   },
 
@@ -184,6 +191,12 @@ export class Sidebar {
     ],
   },
 ];
+
+  hasVisibleItems(section: (typeof this.menuSections)[number]): boolean {
+    return section.items.some(
+      (item) => !item.permission || this.permissionService.has(item.permission),
+    );
+  }
 
   navigateTo(route: string, event?: Event): void {
     event?.preventDefault();
