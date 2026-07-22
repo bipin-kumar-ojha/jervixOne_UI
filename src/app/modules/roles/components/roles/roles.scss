@@ -326,6 +326,35 @@
   font-weight: 760;
 }
 
+.roles__select-all {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 12px;
+  color: #0f766e;
+  cursor: pointer;
+  font-size: 0.78rem;
+  font-weight: 800;
+  user-select: none;
+}
+
+.roles__select-all input {
+  width: 17px;
+  height: 17px;
+  margin: 0;
+  accent-color: #0f766e;
+  cursor: pointer;
+}
+
+.roles__select-all--group {
+  flex: 0 0 auto;
+  margin-top: 0;
+  padding: 7px 10px;
+  border: 1px solid rgba(20, 184, 166, 0.24);
+  border-radius: 10px;
+  background: #f0fdfa;
+}
+
 .roles__perm-loading {
   margin: 18px 28px 0;
   padding: 12px;

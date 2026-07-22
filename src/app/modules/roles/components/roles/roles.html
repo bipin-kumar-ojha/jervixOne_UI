@@ -109,6 +109,15 @@
       <div class="roles__perm-summary">
         <span class="roles__perm-count">{{ getSelectedPermissionCount() }}</span>
         <span class="roles__perm-label">Selected permissions</span>
+        <label class="roles__select-all">
+          <input
+            type="checkbox"
+            [checked]="areAllPermissionsSelected()"
+            [indeterminate]="areSomePermissionsSelected()"
+            (change)="toggleAllPermissions($event)"
+          />
+          <span>Select all modules</span>
+        </label>
       </div>
     </div>
 
@@ -129,6 +138,16 @@
                 {{ getSelectedPermissionCountForGroup(group) }} of {{ group.permissions.length }} enabled
               </p>
             </div>
+
+            <label class="roles__select-all roles__select-all--group">
+              <input
+                type="checkbox"
+                [checked]="areAllGroupPermissionsSelected(group)"
+                [indeterminate]="areSomeGroupPermissionsSelected(group)"
+                (change)="toggleGroupPermissions(group, $event)"
+              />
+              <span>Select all</span>
+            </label>
           </div>
 
           <div class="roles__perm-grid">

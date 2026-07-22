@@ -85,6 +85,30 @@ export class Roles {
     return this.editablePermissions().includes(permission);
   }
 
+  areAllPermissionsSelected(): boolean {
+    const permissions = this.permissionsList();
+    return permissions.length > 0 && permissions.every(({ key }) => this.isPermissionSelected(key));
+  }
+
+  areSomePermissionsSelected(): boolean {
+    const selectedCount = this.permissionsList().filter(({ key }) =>
+      this.isPermissionSelected(key)
+    ).length;
+
+    return selectedCount > 0 && selectedCount < this.permissionsList().length;
+  }
+
+  areAllGroupPermissionsSelected(group: { permissions: { key: string; label: string }[] }): boolean {
+    return group.permissions.length > 0 && group.permissions.every(({ key }) =>
+      this.isPermissionSelected(key)
+    );
+  }
+
+  areSomeGroupPermissionsSelected(group: { permissions: { key: string; label: string }[] }): boolean {
+    const selectedCount = this.getSelectedPermissionCountForGroup(group);
+    return selectedCount > 0 && selectedCount < group.permissions.length;
+  }
+
   ngOnInit() {
     if (!this.permissionService.has('roles.view')) {
     return;  // stop here
@@ -221,6 +245,30 @@ export class Roles {
     ));
   }
 }
+
+  toggleAllPermissions(event: Event) {
+    const checked = (event.target as HTMLInputElement).checked;
+    this.editablePermissions.set(
+      checked ? this.permissionsList().map(({ key }) => key) : []
+    );
+  }
+
+  toggleGroupPermissions(
+    group: { permissions: { key: string; label: string }[] },
+    event: Event
+  ) {
+    const checked = (event.target as HTMLInputElement).checked;
+    const groupKeys = new Set(group.permissions.map(({ key }) => key));
+    const permissionsOutsideGroup = this.editablePermissions().filter(
+      (permission) => !groupKeys.has(permission)
+    );
+
+    this.editablePermissions.set(
+      checked
+        ? [...permissionsOutsideGroup, ...group.permissions.map(({ key }) => key)]
+        : permissionsOutsideGroup
+    );
+  }
 
 savePermissions() {
   const role = this.selectedRole();

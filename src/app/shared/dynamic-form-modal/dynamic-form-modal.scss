@@ -14,23 +14,19 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  padding: 22px;
-  background:
-    linear-gradient(rgba(15, 23, 42, 0.7), rgba(15, 23, 42, 0.66)),
-    url("/images/logo/black-logo.jpg.jpeg") center / cover no-repeat;
-  backdrop-filter: blur(10px);
+  padding: 20px;
+  background: rgba(15, 23, 42, 0.62);
+  backdrop-filter: blur(6px);
 }
 
 .mnc-modal {
-  display: grid;
-  grid-template-columns: 250px minmax(0, 1fr);
-  width: min(940px, 100%);
-  max-height: calc(100vh - 44px);
+  width: min(620px, 100%);
+  max-height: calc(100vh - 40px);
   overflow: hidden;
-  border: 1px solid rgba(226, 232, 240, 0.75);
-  border-radius: 18px;
+  border: 1px solid rgba(226, 232, 240, 0.9);
+  border-radius: 16px;
   background: #ffffff;
-  box-shadow: 0 26px 80px rgba(2, 6, 23, 0.38);
+  box-shadow: 0 24px 64px rgba(2, 6, 23, 0.3);
 }
 
 .mnc-modal-aside {
@@ -144,7 +140,8 @@
   min-width: 0;
   min-height: 0;
   flex-direction: column;
-  background: #f8fafc;
+  max-height: calc(100vh - 40px);
+  background: #ffffff;
 }
 
 .mnc-header {
@@ -152,7 +149,7 @@
   align-items: center;
   justify-content: space-between;
   gap: 14px;
-  padding: 20px 22px 18px;
+  padding: 18px 20px;
   border-bottom: 1px solid #e2e8f0;
   background: #ffffff;
 }
@@ -163,7 +160,7 @@
 
 .mnc-header-title {
   color: #0f172a;
-  font-size: 1.08rem;
+  font-size: 1.12rem;
   font-weight: 850;
   line-height: 1.25;
 }
@@ -177,12 +174,12 @@
 
 .mnc-close {
   display: grid;
-  width: 38px;
-  height: 38px;
-  flex: 0 0 38px;
+  width: 34px;
+  height: 34px;
+  flex: 0 0 34px;
   place-items: center;
   border: 1px solid #d8e0ea;
-  border-radius: 12px;
+  border-radius: 9px;
   color: #334155;
   background: #ffffff;
   cursor: pointer;
@@ -202,8 +199,8 @@
   flex: 1 1 auto;
   min-height: 0;
   overflow: auto;
-  padding: 22px;
-  background: #f8fafc;
+  padding: 20px;
+  background: #ffffff;
 }
 
 .mnc-form::-webkit-scrollbar,
@@ -218,7 +215,7 @@
 }
 
 .mnc-form-section {
-  min-height: 100%;
+  min-height: 0;
 }
 
 .mnc-section-title {
@@ -262,7 +259,7 @@
 .mnc-form-grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 16px;
+  gap: 15px 16px;
 }
 
 .mnc-form-item {
@@ -275,20 +272,20 @@
 
 .mnc-floating-label-group {
   display: grid;
-  gap: 7px;
+  gap: 6px;
 }
 
 .mnc-input,
 .mnc-multiselect-box {
   width: 100%;
-  min-height: 50px;
+  min-height: 44px;
   border: 1px solid #dbe5ee;
   border-radius: 10px;
   outline: 0;
   color: #0f172a;
   background: #ffffff;
   font: inherit;
-  font-size: 0.92rem;
+  font-size: 0.88rem;
   box-shadow: 0 1px 0 rgba(15, 23, 42, 0.03);
   transition: border-color 0.18s ease, box-shadow 0.18s ease, background 0.18s ease;
 }
@@ -298,7 +295,7 @@
 }
 
 textarea.mnc-input {
-  min-height: 104px;
+  min-height: 82px;
   resize: vertical;
 }
 
@@ -311,7 +308,7 @@ textarea.mnc-input {
 .mnc-floating-label {
   display: block;
   color: #334155;
-  font-size: 0.82rem;
+  font-size: 0.79rem;
   font-weight: 850;
   letter-spacing: 0;
   line-height: 1.25;
@@ -332,8 +329,8 @@ textarea.mnc-input {
   appearance: none;
   padding-right: 38px;
   background:
-    linear-gradient(45deg, transparent 50%, #0f766e 50%) calc(100% - 19px) 22px / 6px 6px no-repeat,
-    linear-gradient(135deg, #0f766e 50%, transparent 50%) calc(100% - 14px) 22px / 6px 6px no-repeat,
+    linear-gradient(45deg, transparent 50%, #0f766e 50%) calc(100% - 19px) 19px / 6px 6px no-repeat,
+    linear-gradient(135deg, #0f766e 50%, transparent 50%) calc(100% - 14px) 19px / 6px 6px no-repeat,
     #ffffff;
 }
 
@@ -525,7 +522,7 @@ textarea.mnc-input {
   display: flex;
   justify-content: flex-end;
   gap: 10px;
-  padding: 16px 22px;
+  padding: 14px 20px;
   border-top: 1px solid #e2e8f0;
   background: #ffffff;
 }
@@ -534,8 +531,8 @@ textarea.mnc-input {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  min-height: 42px;
-  padding: 0 17px;
+  min-height: 40px;
+  padding: 0 16px;
   border-radius: 10px;
   cursor: pointer;
   font: inherit;
@@ -569,22 +566,7 @@ textarea.mnc-input {
 }
 
 @media (max-width: 820px) {
-  .mnc-modal {
-    grid-template-columns: 1fr;
-  }
-
-  .mnc-modal-aside {
-    min-height: auto;
-    padding: 18px;
-  }
-
-  .mnc-aside-content {
-    margin: 18px 0 0;
-  }
-
-  .mnc-required-note {
-    display: none;
-  }
+  .mnc-modal { width: min(620px, 100%); }
 }
 
 @media (max-width: 640px) {
@@ -606,7 +588,7 @@ textarea.mnc-input {
   .mnc-header,
   .mnc-form,
   .mnc-footer {
-    padding: 14px;
+    padding: 16px;
   }
 
   .mnc-form-grid {
@@ -614,10 +596,10 @@ textarea.mnc-input {
   }
 
   .mnc-footer {
-    flex-direction: column;
+    flex-direction: row;
   }
 
   .btn {
-    width: 100%;
+    flex: 1;
   }
 }

@@ -1,25 +1,12 @@
 <div class="modal-overlay">
   <div class="modal-container mnc-modal">
-    <aside class="mnc-modal-aside">
-      <div class="mnc-brand-mark"><span></span></div>
-      <div class="mnc-aside-content">
-        <div class="mnc-aside-label">Workspace Form</div>
-        <h2>{{ title }}</h2>
-        <p>Fill in the details and submit when everything looks correct.</p>
-      </div>
-      <div class="mnc-required-note">
-        <span></span>
-        Required fields are marked with *
-      </div>
-    </aside>
-
     <section class="mnc-modal-main">
       <!-- HEADER -->
       <div class="mnc-header">
         <div class="mnc-header-content">
           <div class="mnc-header-text">
             <div class="mnc-header-title">{{ title }}</div>
-            <div class="mnc-header-desc">Complete the required details below</div>
+            <div class="mnc-header-desc">Enter the details below to continue.</div>
           </div>
         </div>
         <button class="mnc-close" type="button" (click)="close.emit()" aria-label="Close">
@@ -30,7 +17,6 @@
       <!-- FORM -->
       <form class="mnc-form" [formGroup]="form">
         <div class="mnc-form-section">
-          <div class="mnc-section-title"><span></span> Form Details</div>
           <div class="mnc-form-grid">
             @for (field of fields; track field.name) {
               <div
@@ -43,7 +29,13 @@
                 @if (field.type === 'text' || field.type === 'email' || field.type === 'tel' || field.type === 'number') {
                   <div class="mnc-floating-label-group">
                     <label class="mnc-floating-label">{{ field.label }} <span *ngIf="field.required" class="required">*</span></label>
-                    <input class="mnc-input" [type]="field.type" [formControlName]="field.name" required />
+                    <input
+                      class="mnc-input"
+                      [type]="field.type"
+                      [formControlName]="field.name"
+                      [placeholder]="field.placeholder || ''"
+                      [required]="field.required || false"
+                    />
                   </div>
                   @if (form.get(field.name)?.hasError('required')) {
                     <div class="mnc-form-error">{{ field.label }} is required</div>
@@ -52,7 +44,13 @@
                 @if (field.type === 'textarea') {
                   <div class="mnc-floating-label-group">
                     <label class="mnc-floating-label">{{ field.label }} <span *ngIf="field.required" class="required">*</span></label>
-                    <textarea class="mnc-input" rows="3" [formControlName]="field.name" required></textarea>
+                    <textarea
+                      class="mnc-input"
+                      rows="3"
+                      [formControlName]="field.name"
+                      [placeholder]="field.placeholder || ''"
+                      [required]="field.required || false"
+                    ></textarea>
                   </div>
                   @if (form.get(field.name)?.hasError('required')) {
                     <div class="mnc-form-error">{{ field.label }} is required</div>
@@ -61,7 +59,7 @@
                 @if (field.type === 'select') {
                   <div class="mnc-floating-label-group mnc-select-group">
                     <label class="mnc-floating-label">{{ field.label }} <span *ngIf="field.required" class="required">*</span></label>
-                    <select class="mnc-input" [formControlName]="field.name" required>
+                    <select class="mnc-input" [formControlName]="field.name" [required]="field.required || false">
                       <option value="" disabled selected hidden></option>
                       @for (opt of field.options; track opt.value) {
                         <option [value]="opt.value">{{ opt.label }}</option>
@@ -135,11 +133,11 @@
 
       <!-- FOOTER -->
       <div class="mnc-footer">
-        <button type="button" class="btn mnc-btn-primary" (click)="submit()">
-          {{ submitLabel }}
-        </button>
         <button type="button" class="btn mnc-btn-secondary" (click)="close.emit()">
           Cancel
+        </button>
+        <button type="button" class="btn mnc-btn-primary" (click)="submit()">
+          {{ submitLabel }}
         </button>
       </div>
     </section>
