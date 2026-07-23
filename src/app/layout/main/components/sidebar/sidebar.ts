@@ -46,6 +46,7 @@ export class Sidebar {
     taskAssignments: 'taskAssignments.view',
     projects: 'projects.view',
     timesheetReports: 'timesheetReports.view',
+    attendance: 'attendance.view',
 
     // Admin
     systemSettings: 'systemSettings.view',
@@ -151,6 +152,12 @@ export class Sidebar {
         route: '/app/operations/projects',
       },
       {
+        permission: this.permissions.attendance,
+        label: 'Attendance',
+        icon: 'attendance',
+        route: '/app/attendance',
+      },
+      {
         permission: this.permissions.timesheetReports,
         label: 'Report',
         icon: 'report',
@@ -194,8 +201,15 @@ export class Sidebar {
 
   hasVisibleItems(section: (typeof this.menuSections)[number]): boolean {
     return section.items.some(
-      (item) => !item.permission || this.permissionService.has(item.permission),
+      (item) => !item.permission || this.hasPermission(item.permission),
     );
+  }
+
+  hasPermission(permission: string): boolean {
+    if (permission === this.permissions.attendance) {
+      return this.permissionService.has('attendance.view') || this.permissionService.has('attendance.view_own');
+    }
+    return this.permissionService.has(permission);
   }
 
   navigateTo(route: string, event?: Event): void {

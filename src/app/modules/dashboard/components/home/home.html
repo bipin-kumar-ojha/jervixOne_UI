@@ -1,182 +1,264 @@
-<section class="home">
-  <section class="home__hero" aria-labelledby="home-title">
-    <div class="home__hero-content">
-      <span class="home__eyebrow">Jervix One workspace</span>
-      <h1 id="home-title">{{ orgName || 'Organization' }} command center</h1>
-      <p>
-        A single operating view for people, project delivery, task timing, access control,
-        and workspace configuration.
-      </p>
+<main class="dashboard">
+  <section class="welcome" aria-labelledby="dashboard-title">
+    <div class="welcome__pattern" aria-hidden="true"></div>
+    <div class="welcome__content">
+      <p class="welcome__date">{{ today | date: 'EEEE, d MMMM y' }}</p>
+      <h1 id="dashboard-title">{{ greeting }}, {{ firstName }}</h1>
+      <p class="welcome__summary">{{ workspaceSummary }}</p>
 
-      <div class="home__hero-actions">
-        <a class="home__primary-action" routerLink="/app/operations/projects">
-          <span class="home__play-icon" aria-hidden="true"></span>
-          View Projects
-        </a>
-        <a class="home__secondary-action" routerLink="/app/operations/task-assignments">
-          Task Assignments
-        </a>
-      </div>
+      @if (visibleQuickActions.length) {
+        <nav class="quick-actions" aria-label="Quick actions">
+          @for (action of visibleQuickActions; track action.label) {
+            <a class="quick-action" [routerLink]="action.route">
+              <span class="quick-action__icon" [attr.data-icon]="action.icon" aria-hidden="true"></span>
+              <span>{{ action.label }}</span>
+            </a>
+          }
+        </nav>
+      }
     </div>
 
-    <div class="home__hero-card" aria-label="Workspace pulse">
-      <div class="home__hero-card-head">
-        <span class="home__pulse-icon" aria-hidden="true"></span>
-        <span>Workspace Pulse</span>
-      </div>
-      <div class="home__pulse-score">92%</div>
-      <p>Delivery readiness based on teams, projects, and active assignments.</p>
-      <div class="home__pulse-bars">
-        <span style="height: 58%"></span>
-        <span style="height: 76%"></span>
-        <span style="height: 48%"></span>
-        <span style="height: 88%"></span>
-        <span style="height: 68%"></span>
-      </div>
+    <div class="welcome__organization">
+      <span class="welcome__organization-mark" aria-hidden="true">{{ initials(orgName) }}</span>
+      <span>
+        <small>Workspace</small>
+        <strong>{{ orgName }}</strong>
+      </span>
     </div>
   </section>
 
-  <section class="home__metrics" aria-label="Operating snapshot">
-    <article class="home__metric home__metric--purple">
-      <span>People Directory</span>
-      <strong>Employees</strong>
-      <small>Profiles, documents, teams</small>
-    </article>
+  @if (metrics.length) {
+    <section class="metrics" aria-label="Workspace summary">
+      @for (metric of metrics; track metric.label; let index = $index) {
+        <article class="metric-card" [style.--entry-order]="index">
+          @if (metric.loading) {
+            <div class="skeleton skeleton--icon"></div>
+            <div class="skeleton skeleton--line"></div>
+            <div class="skeleton skeleton--value"></div>
+          } @else {
+            <div class="metric-card__top">
+              <span class="metric-card__icon" [attr.data-icon]="metric.icon" aria-hidden="true"></span>
+              <span class="metric-card__status">Live</span>
+            </div>
+            <p>{{ metric.label }}</p>
+            <strong class="metric-card__value">{{ displayedMetricValue(metric) }}</strong>
+            <small>{{ metric.support }}</small>
+          }
+        </article>
+      }
+    </section>
+  }
 
-    <article class="home__metric home__metric--green">
-      <span>Project Delivery</span>
-      <strong>Projects</strong>
-      <small>Budget, status, timelines</small>
-    </article>
+  <section class="dashboard-grid">
+    <div class="dashboard-grid__main">
+      @if (can('projects.view')) {
+        <article class="dashboard-card projects-card">
+          <header class="card-header">
+            <div>
+              <p class="card-kicker">Delivery overview</p>
+              <h2>Project progress</h2>
+            </div>
+            <a routerLink="/app/operations/projects">View all <span aria-hidden="true">→</span></a>
+          </header>
 
-    <article class="home__metric home__metric--amber">
-      <span>Task Tracking</span>
-      <strong>Timers</strong>
-      <small>Assigned, working, completed</small>
-    </article>
+          @if (projectLoading) {
+            <div class="list-skeleton" aria-label="Loading projects">
+              @for (item of [1, 2, 3]; track item) {
+                <div class="skeleton skeleton--project"></div>
+              }
+            </div>
+          } @else if (projectError) {
+            <div class="state state--error">
+              <span class="state__icon" aria-hidden="true">!</span>
+              <div><strong>Projects unavailable</strong><p>{{ projectError }}</p></div>
+              <button type="button" (click)="loadProjects()">Retry</button>
+            </div>
+          } @else if (!projectProgress.length) {
+            <div class="state">
+              <span class="state__icon" aria-hidden="true">◇</span>
+              <div><strong>No projects yet</strong><p>Projects will appear here once they are created.</p></div>
+            </div>
+          } @else {
+            <div class="project-list">
+              @for (item of projectProgress; track item.project._id || item.project.projectName; let index = $index) {
+                <div class="project-row" [style.--entry-order]="index">
+                  <div class="project-row__heading">
+                    <div>
+                      <h3>{{ item.project.projectName || 'Untitled project' }}</h3>
+                      <span class="status-badge" [attr.data-status]="item.project.status">
+                        {{ projectStatus(item.project) }}
+                      </span>
+                    </div>
+                    <strong>{{ item.progress }}%</strong>
+                  </div>
 
-    <article class="home__metric home__metric--rose">
-      <span>Access Control</span>
-      <strong>Users & Roles</strong>
-      <small>Permissions and settings</small>
-    </article>
-  </section>
+                  <div
+                    class="progress-track"
+                    role="progressbar"
+                    [attr.aria-label]="item.project.projectName + ' progress'"
+                    [attr.aria-valuenow]="item.progress"
+                    aria-valuemin="0"
+                    aria-valuemax="100"
+                  >
+                    <span [style.--progress]="item.progress + '%'" ></span>
+                  </div>
 
-  <section class="home__launchpad" aria-labelledby="launchpad-title">
-    <div class="home__section-head">
-      <div>
-        <span class="home__section-kicker">Launchpad</span>
-        <h2 id="launchpad-title">Start from the right workspace</h2>
-      </div>
-      <span>Static today, API-ready tomorrow</span>
+                  <div class="project-row__meta">
+                    <span
+                      class="deadline"
+                      [class.deadline--soon]="projectDeadlineState(item.project) === 'soon'"
+                      [class.deadline--overdue]="projectDeadlineState(item.project) === 'overdue'"
+                    >
+                      Due {{ item.project.deliveryDate ? (item.project.deliveryDate | date: 'd MMM y') : 'not set' }}
+                    </span>
+                    <span>{{ item.summary?.employees?.length || 0 }} team members</span>
+                    @if (item.project._id) {
+                      <a [routerLink]="['/app/operations/projects', item.project._id]" [attr.aria-label]="'View ' + item.project.projectName">
+                        View project
+                      </a>
+                    }
+                  </div>
+                </div>
+              }
+            </div>
+          }
+        </article>
+      }
+
+      @if (can('taskAssignments.view')) {
+        <article class="dashboard-card tasks-card">
+          <header class="card-header">
+            <div>
+              <p class="card-kicker">Your focus</p>
+              <h2>Open task assignments</h2>
+            </div>
+            <a routerLink="/app/operations/task-assignments">View all <span aria-hidden="true">→</span></a>
+          </header>
+
+          @if (taskLoading) {
+            <div class="list-skeleton" aria-label="Loading tasks">
+              @for (item of [1, 2, 3]; track item) {
+                <div class="skeleton skeleton--row"></div>
+              }
+            </div>
+          } @else if (taskError) {
+            <div class="state state--error">
+              <span class="state__icon" aria-hidden="true">!</span>
+              <div><strong>Tasks unavailable</strong><p>{{ taskError }}</p></div>
+              <button type="button" (click)="loadTasks()">Retry</button>
+            </div>
+          } @else if (!openTasks.length) {
+            <div class="state">
+              <span class="state__icon state__icon--success" aria-hidden="true">✓</span>
+              <div><strong>You're all caught up</strong><p>No open task assignments right now.</p></div>
+            </div>
+          } @else {
+            <div class="task-list">
+              @for (task of openTasks.slice(0, 5); track task._id; let index = $index) {
+                <a class="task-row" routerLink="/app/operations/task-assignments" [style.--entry-order]="index">
+                  <span class="priority-dot" [attr.data-priority]="task.priority" aria-hidden="true"></span>
+                  <span class="task-row__body">
+                    <strong>{{ task.title || 'Untitled task' }}</strong>
+                    <small>{{ taskProject(task) }} · {{ taskAssignee(task) }}</small>
+                  </span>
+                  <span class="task-row__status">{{ task.status.replace('-', ' ') }}</span>
+                  <time [class.is-overdue]="isOverdue(task.dueDate)">
+                    {{ task.dueDate ? (task.dueDate | date: 'd MMM') : 'No due date' }}
+                  </time>
+                </a>
+              }
+            </div>
+          }
+        </article>
+      }
+
+      @if (!can('projects.view') && !can('taskAssignments.view')) {
+        <article class="dashboard-card dashboard-card--welcome">
+          <div class="state">
+            <span class="state__icon" aria-hidden="true">J</span>
+            <div>
+              <strong>Your workspace is ready</strong>
+              <p>Use the navigation menu to open the areas available to you.</p>
+            </div>
+          </div>
+        </article>
+      }
     </div>
 
-    <div class="home__module-grid">
-      <a class="home__module-card" routerLink="/app/organizations/employees">
-        <span class="home__module-icon home__module-icon--people" aria-hidden="true"></span>
-        <div>
-          <h3>Employee Records</h3>
-          <p>Maintain employee profiles, employment details, documents, and organization data.</p>
-        </div>
-      </a>
+    <aside class="dashboard-grid__side">
+      @if (can('taskAssignments.view')) {
+        <article class="dashboard-card timers-card">
+          <header class="card-header card-header--compact">
+            <div>
+              <p class="card-kicker">Live now</p>
+              <h2>Active timers</h2>
+            </div>
+            @if (activeTimers.length) {
+              <span class="live-label"><span></span>{{ activeTimers.length }} running</span>
+            }
+          </header>
 
-      <a class="home__module-card" routerLink="/app/organizations/departments">
-        <span class="home__module-icon home__module-icon--department" aria-hidden="true"></span>
-        <div>
-          <h3>Departments & Teams</h3>
-          <p>Structure departments, teams, and designations for clear ownership.</p>
-        </div>
-      </a>
+          @if (taskLoading) {
+            <div class="list-skeleton"><div class="skeleton skeleton--timer"></div></div>
+          } @else if (taskError) {
+            <div class="state state--small"><p>Timer status is unavailable.</p></div>
+          } @else if (!activeTimers.length) {
+            <div class="state state--small">
+              <span class="state__icon" aria-hidden="true">◷</span>
+              <div><strong>No active timers</strong><p>Running timers will appear here.</p></div>
+            </div>
+          } @else {
+            <div class="timer-list">
+              @for (task of activeTimers.slice(0, 4); track task._id) {
+                <div class="timer-row">
+                  <span class="avatar">{{ taskInitials(task) }}<i aria-hidden="true"></i></span>
+                  <span class="timer-row__person">
+                    <strong>{{ taskAssignee(task) }}</strong>
+                    <small>{{ taskProject(task) }}</small>
+                  </span>
+                  <span class="timer-row__time">
+                    <strong>{{ elapsedTime(task) }}</strong>
+                    <small>Running</small>
+                  </span>
+                </div>
+              }
+            </div>
+          }
+        </article>
 
-      <a class="home__module-card" routerLink="/app/operations/projects">
-        <span class="home__module-icon home__module-icon--project" aria-hidden="true"></span>
-        <div>
-          <h3>Project Portfolio</h3>
-          <p>Review budgets, currency, status, priority, technology stack, and delivery dates.</p>
-        </div>
-      </a>
+        <article class="dashboard-card deadlines-card">
+          <header class="card-header card-header--compact">
+            <div>
+              <p class="card-kicker">Next seven days</p>
+              <h2>Upcoming deadlines</h2>
+            </div>
+          </header>
 
-      <a class="home__module-card" routerLink="/app/operations/task-assignments">
-        <span class="home__module-icon home__module-icon--timer" aria-hidden="true"></span>
-        <div>
-          <h3>Task Assignments</h3>
-          <p>Track assigned work, timers, consumed hours, and completion progress.</p>
-        </div>
-      </a>
-
-      <a class="home__module-card" routerLink="/app/users">
-        <span class="home__module-icon home__module-icon--users" aria-hidden="true"></span>
-        <div>
-          <h3>User Management</h3>
-          <p>Control access through users, roles, and permission-based navigation.</p>
-        </div>
-      </a>
-
-      <a class="home__module-card" routerLink="/app/settings">
-        <span class="home__module-icon home__module-icon--settings" aria-hidden="true"></span>
-        <div>
-          <h3>Workspace Settings</h3>
-          <p>Configure the operating layer that keeps the workspace ready for teams.</p>
-        </div>
-      </a>
-    </div>
-  </section>
-
-  <section class="home__insights-grid">
-    <article class="home__panel home__panel--wide" aria-labelledby="flow-title">
-      <div class="home__section-head">
-        <div>
-          <span class="home__section-kicker">Operating flow</span>
-          <h2 id="flow-title">How work moves through Jervix One</h2>
-        </div>
-      </div>
-
-      <div class="home__flow">
-        <div class="home__flow-step">
-          <span>01</span>
-          <strong>Build organization</strong>
-          <p>Employees, departments, teams, and designations define ownership.</p>
-        </div>
-        <div class="home__flow-step">
-          <span>02</span>
-          <strong>Create projects</strong>
-          <p>Budget, currency, status, priority, timelines, and tech stack are captured.</p>
-        </div>
-        <div class="home__flow-step">
-          <span>03</span>
-          <strong>Assign tasks</strong>
-          <p>Employees receive work, run timers, pause, resume, and complete tasks.</p>
-        </div>
-        <div class="home__flow-step">
-          <span>04</span>
-          <strong>Review delivery</strong>
-          <p>Project details show task progress, consumed time, and employee effort.</p>
-        </div>
-      </div>
-    </article>
-
-    <aside class="home__panel home__panel--focus" aria-labelledby="focus-title">
-      <div class="home__section-head home__section-head--compact">
-        <div>
-          <span class="home__section-kicker">Today</span>
-          <h2 id="focus-title">Priority focus</h2>
-        </div>
-      </div>
-
-      <div class="home__focus-list">
-        <div class="home__focus-item">
-          <span></span>
-          <p>Review active projects and check delivery dates.</p>
-        </div>
-        <div class="home__focus-item">
-          <span></span>
-          <p>Inspect task assignments with running timers.</p>
-        </div>
-        <div class="home__focus-item">
-          <span></span>
-          <p>Confirm employee ownership and role access.</p>
-        </div>
-      </div>
+          @if (taskLoading) {
+            <div class="list-skeleton"><div class="skeleton skeleton--row"></div></div>
+          } @else if (!dueSoonTasks.length) {
+            <div class="state state--small">
+              <span class="state__icon state__icon--success" aria-hidden="true">✓</span>
+              <div><strong>No immediate deadlines</strong><p>Nothing is due in the next seven days.</p></div>
+            </div>
+          } @else {
+            <div class="deadline-list">
+              @for (task of dueSoonTasks; track task._id) {
+                <a routerLink="/app/operations/task-assignments" class="deadline-row">
+                  <time [class.is-overdue]="isOverdue(task.dueDate)">
+                    <strong>{{ task.dueDate | date: 'dd' }}</strong>
+                    <small>{{ task.dueDate | date: 'MMM' }}</small>
+                  </time>
+                  <span>
+                    <strong>{{ task.title || 'Untitled task' }}</strong>
+                    <small>{{ taskProject(task) }}</small>
+                  </span>
+                </a>
+              }
+            </div>
+          }
+        </article>
+      }
     </aside>
   </section>
-</section>
+</main>

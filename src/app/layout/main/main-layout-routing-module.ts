@@ -64,6 +64,11 @@ const routes: Routes = [
       canActivate: [AuthGuard]
     },
     {
+      path: 'attendance',
+      loadChildren: () => import('../../modules/attendance/attendance-module').then(m => m.AttendanceModule),
+      canActivate: [AuthGuard]
+    },
+    {
       path:'compliance',
       loadChildren: () => import('../../modules/compliance/compliance-module').then(m => m.ComplianceModule),
       canActivate: [AuthGuard]
