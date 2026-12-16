@@ -1,0 +1,130 @@
+<main class="holiday-page">
+  <header class="page-header">
+    <div><div class="eyebrow">Organization / Holiday Calendar</div><h1>Holiday Calendar</h1><p>Plan ahead with company holidays, observances and optional leave days.</p></div>
+    @if (can('holidays.create')) { <button class="primary-button" type="button" (click)="openCreate()"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>Add holiday</button> }
+  </header>
+
+  @if (notice) { <div class="message message--success">{{ notice }}<button (click)="notice = ''">×</button></div> }
+  @if (error) { <div class="message message--error">{{ error }}<button (click)="error = ''">×</button></div> }
+
+  <section class="overview-strip">
+    <div class="overview-item"><span class="overview-icon overview-icon--blue">#</span><div><strong>{{ summary?.totalHolidays ?? '—' }}</strong><small>Total holidays</small></div></div>
+    <div class="overview-item"><span class="overview-icon overview-icon--orange">↗</span><div><strong>{{ summary?.upcomingHolidays ?? '—' }}</strong><small>Upcoming</small></div></div>
+    <div class="overview-item"><span class="overview-icon overview-icon--green">⌖</span><div><strong>{{ summary?.officeLocations ?? '—' }}</strong><small>Office locations</small></div></div>
+    <div class="next-holiday" [class.next-holiday--clickable]="summary?.nextHoliday" (click)="showNextHolidayMonth()"><span>Next holiday</span><strong>{{ summary?.nextHoliday?.name || 'No upcoming holiday' }}</strong><small>@if (summary?.nextHoliday; as next) { {{ next.date }} · in {{ next.daysUntil }} day{{ next.daysUntil === 1 ? '' : 's' }} · View month }</small></div>
+  </section>
+
+  <section class="filter-bar">
+    <input #searchBox placeholder="Search holidays…" (input)="search(searchBox.value)" />
+    <select #type (change)="setFilter('type', type.value)"><option value="">All types</option>@for (item of meta?.types || []; track item.value) { <option [value]="item.value">{{ item.label }}</option> }</select>
+    <select #location (change)="setFilter('locationId', location.value)"><option value="">All locations</option>@for (item of meta?.locations || []; track item.id) { <option [value]="item.id">{{ item.name }}</option> }</select>
+    <select #status (change)="setFilter('status', status.value)"><option value="active">Active</option><option value="inactive">Inactive</option><option value="">All statuses</option></select>
+  </section>
+
+  <div class="main-grid">
+    <section class="calendar-card">
+      <div class="calendar-toolbar">
+        <div class="month-control"><button type="button" aria-label="Previous month" (click)="changeMonth(-1)">‹</button><h2>{{ monthLabel }}</h2><button type="button" aria-label="Next month" (click)="changeMonth(1)">›</button></div>
+        <button class="today-button" type="button" (click)="today()">Today</button>
+      </div>
+      <div class="calendar-wrap">
+        <div class="calendar">
+          @for (weekday of ['Sun','Mon','Tue','Wed','Thu','Fri','Sat']; track weekday) { <div class="weekday">{{ weekday }}</div> }
+          @for (cell of cells; track cell.date) {
+            <div class="day" [class.day--muted]="!cell.current" [class.day--today]="cell.date === todayDate" (dblclick)="cell.current && openCreate(cell.date)">
+              <span>{{ cell.day }}</span>
+              @for (item of cell.holidays; track item.id) { <button class="event" [attr.data-type]="item.type" [style.border-left-color]="item.color || null" (click)="openEdit(item)" [title]="item.name + ' · ' + locationLabel(item)">{{ item.name }}</button> }
+            </div>
+          }
+        </div>
+      </div>
+      <div class="calendar-legend"><span><i class="dot dot--blue"></i>Company holiday</span><span><i class="dot dot--violet"></i>Optional holiday</span><span><i class="dot dot--green"></i>Regional holiday</span></div>
+    </section>
+
+    <aside class="holiday-list-card">
+      <div class="list-heading"><div><h2>Upcoming holidays</h2><p>Next 90 days</p></div></div>
+      <div class="holiday-list">
+        @for (item of upcoming; track item.id) {
+          <article class="holiday-item">
+            <time><strong>{{ dayParts(item.date).day }}</strong><span>{{ dayParts(item.date).month }}</span></time>
+            <div class="holiday-detail"><h3>{{ item.name }}</h3><p>{{ item.dayOfWeek || item.date }} · {{ locationLabel(item) }}</p><span class="tag" [attr.data-type]="item.type">{{ typeLabel(item.type) }}</span>
+              <div class="row-actions">@if (can('holidays.update')) { <button (click)="openEdit(item)">Edit</button> } @if (can('holidays.delete')) { <button class="danger-link" (click)="deleteTarget = item">Delete</button> }</div>
+            </div>
+          </article>
+        } @empty { <div class="state">No upcoming holidays.</div> }
+      </div>
+      <button class="view-all" type="button" (click)="openAllHolidays()">View all holidays <span aria-hidden="true">→</span></button>
+    </aside>
+  </div>
+
+  @if (showAllHolidays) {
+    <div class="modal-backdrop" (click)="closeAllHolidays()">
+      <section class="modal all-holidays-modal" role="dialog" aria-modal="true" aria-labelledby="all-holidays-title" (click)="$event.stopPropagation()">
+        <header>
+          <div class="modal-icon">#</div>
+          <div><h2 id="all-holidays-title">All holidays</h2><p>{{ month.slice(0, 4) }} holiday calendar</p></div>
+          <button class="close-button" type="button" aria-label="Close" (click)="closeAllHolidays()">×</button>
+        </header>
+        <div class="all-holidays-list">
+          @if (loadingAllHolidays) {
+            <div class="state">Loading holidays…</div>
+          } @else if (allHolidaysError) {
+            <div class="state state--error">{{ allHolidaysError }}</div>
+          } @else {
+            @for (item of allHolidays; track item.id) {
+              <article class="all-holiday-item">
+                <time><strong>{{ dayParts(item.date).day }}</strong><span>{{ dayParts(item.date).month }}</span></time>
+                <div>
+                  <h3>{{ item.name }}</h3>
+                  <p>{{ item.dayOfWeek || item.date }} · {{ locationLabel(item) }}</p>
+                  <span class="tag" [attr.data-type]="item.type">{{ typeLabel(item.type) }}</span>
+                  <span class="status-pill" [attr.data-status]="item.status">{{ item.status }}</span>
+                </div>
+              </article>
+            } @empty {
+              <div class="state">No holidays found for {{ month.slice(0, 4) }}.</div>
+            }
+          }
+        </div>
+        <footer><button class="cancel-button" type="button" (click)="closeAllHolidays()">Close</button></footer>
+      </section>
+    </div>
+  }
+
+  @if (showForm) {
+    <div class="modal-backdrop" (click)="closeForm()"><section class="modal" role="dialog" aria-modal="true" (click)="$event.stopPropagation()">
+      <header><div class="modal-icon">+</div><div><h2>{{ editing ? 'Edit holiday' : 'Add new holiday' }}</h2><p>{{ editing ? 'Update this calendar entry.' : 'Create a holiday for your organization.' }}</p></div><button class="close-button" (click)="closeForm()">×</button></header>
+      <form [formGroup]="form" (ngSubmit)="save()">
+        <div class="modal-form">
+          <label class="field field--wide"><span>Holiday name</span><input formControlName="name" maxlength="100" />@if (form.controls.name.touched && form.controls.name.invalid) { <em>Enter a name between 2 and 100 characters.</em> }@if (fieldErrors['name']) { <em>{{ fieldErrors['name'] }}</em> }</label>
+          <label class="field"><span>Date</span><input type="date" formControlName="date" />@if (fieldErrors['date']) { <em>{{ fieldErrors['date'] }}</em> }</label>
+          <label class="field"><span>Holiday type</span><select formControlName="type">@for (item of meta?.types || []; track item.value) { <option [value]="item.value">{{ item.label }}</option> }</select></label>
+          <label class="field"><span>Applicability</span><select formControlName="appliesTo"><option value="all">All office locations</option><option value="locations">Selected locations</option></select></label>
+          <label class="field"><span>Status</span><select formControlName="status"><option value="active">Active</option><option value="inactive">Inactive</option></select></label>
+          @if (form.controls.appliesTo.value === 'locations') { <fieldset class="location-picker field--wide"><legend>Locations</legend>@for (item of meta?.locations || []; track item.id) { <label><input type="checkbox" [checked]="form.controls.locationIds.value.includes(item.id)" (change)="toggleLocation(item.id, $any($event.target).checked)" />{{ item.name }} <small>{{ item.city }}</small></label> }@if (fieldErrors['locationIds']) { <em>{{ fieldErrors['locationIds'] }}</em> }</fieldset> }
+          <label class="field field--wide"><span>Description</span><textarea formControlName="description" maxlength="500" rows="3"></textarea>@if (fieldErrors['description']) { <em>{{ fieldErrors['description'] }}</em> }</label>
+          <label class="field"><span>Color</span><input formControlName="color" placeholder="#3B66ED" />@if (form.controls.color.touched && form.controls.color.invalid) { <em>Use a six-digit hex color.</em> }</label>
+          <label class="checkbox-field"><input type="checkbox" formControlName="isPaid" /><span><strong>Paid holiday</strong><small>Counted as paid time off.</small></span></label>
+        </div>
+        <footer><button class="cancel-button" type="button" (click)="closeForm()">Cancel</button><button class="primary-button" type="submit" [disabled]="saving">{{ saving ? 'Saving…' : (editing ? 'Save changes' : 'Add holiday') }}</button></footer>
+      </form>
+    </section></div>
+  }
+
+  @if (showEmptyPrompt) {
+    <div class="modal-backdrop" (click)="dismissEmptyPrompt()">
+      <section class="modal empty-prompt" role="alertdialog" aria-modal="true" aria-labelledby="empty-holiday-title" (click)="$event.stopPropagation()">
+        <button class="close-button empty-prompt__close" type="button" aria-label="Close" (click)="dismissEmptyPrompt()">×</button>
+        <div class="empty-prompt__icon"><svg viewBox="0 0 24 24"><path d="M6 2v4m12-4v4M3 9h18M5 4h14a2 2 0 0 1 2 2v15H3V6a2 2 0 0 1 2-2Z"/><path d="M12 13v5m-2.5-2.5h5"/></svg></div>
+        <h2 id="empty-holiday-title">Add your first holiday</h2>
+        <p>No holidays have been added for {{ summary?.year || month.slice(0, 4) }}. Add company, optional, or regional holidays to start building the calendar.</p>
+        <footer>
+          <button class="cancel-button" type="button" (click)="dismissEmptyPrompt()">Not now</button>
+          @if (can('holidays.create')) { <button class="primary-button" type="button" (click)="addFromEmptyPrompt()">Add holiday</button> }
+        </footer>
+      </section>
+    </div>
+  }
+
+  @if (deleteTarget; as item) { <div class="modal-backdrop"><section class="modal confirm"><h2>Delete {{ item.name }}?</h2><p>This removes the holiday from the organization calendar.</p><footer><button class="cancel-button" (click)="deleteTarget = null">Cancel</button><button class="delete-button" (click)="confirmDelete()" [disabled]="saving">{{ saving ? 'Deleting…' : 'Delete holiday' }}</button></footer></section></div> }
+</main>

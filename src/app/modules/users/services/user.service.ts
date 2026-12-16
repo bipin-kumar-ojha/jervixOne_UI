@@ -11,7 +11,7 @@ export class UserService {
   constructor(private apiService: ApiService) {}
 
   createUser(data: CreateUserDto): Observable<ApiResponse<AppUser>> {
-    return this.apiService.post<ApiResponse<AppUser>>('create-user', data);
+    return this.apiService.post<ApiResponse<AppUser>>('users', data);
   }
 
   getUsers(): Observable<ApiResponse<AppUser[]>> {

@@ -216,3 +216,24 @@
   font-size: 0.84rem;
   font-weight: 750;
 }
+
+.employee-card__status-action {
+  position: relative;
+  z-index: 2;
+  margin-top: 12px;
+  padding: 8px 11px;
+  border: 1px solid #d8e1e8;
+  border-radius: 9px;
+  color: #526175;
+  background: #fff;
+  cursor: pointer;
+  font: inherit;
+  font-size: .72rem;
+  font-weight: 750;
+}
+
+.employee-card__status-action:hover {
+  color: #0f766e;
+  border-color: #99d5cb;
+  background: #f0fdfa;
+}

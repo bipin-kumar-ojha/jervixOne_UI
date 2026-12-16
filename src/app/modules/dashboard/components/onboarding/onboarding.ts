@@ -48,6 +48,7 @@ export class Onboarding implements OnInit {
     sessionStorage.removeItem('org_name');
     sessionStorage.removeItem('admin_name');
     sessionStorage.removeItem('activation_email');
+    sessionStorage.removeItem('admin_mobile');
   }
 
   goToLogin(): void {

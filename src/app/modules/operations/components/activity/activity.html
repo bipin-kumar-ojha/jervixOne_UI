@@ -1,0 +1,59 @@
+<main class="portal-activity">
+  <header class="portal-activity__header">
+    <div>
+      <p class="portal-activity__eyebrow">Operations</p>
+      <h1>Activity</h1>
+      <p>View user actions and important events from across the portal.</p>
+    </div>
+    <span class="portal-activity__live"><i></i> Portal activity</span>
+  </header>
+
+  <section class="portal-activity__summary" aria-label="Activity summary">
+    <article><span>All activity</span><strong>{{ activities.length }}</strong><small>Recorded portal events</small></article>
+    <article><span>Successful</span><strong>{{ activities.length - 2 }}</strong><small>Completed actions</small></article>
+    <article><span>Needs attention</span><strong>2</strong><small>Warnings and failures</small></article>
+  </section>
+
+  <section class="portal-activity__card">
+    <div class="portal-activity__toolbar">
+      <label class="portal-activity__search">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="m20 20-4-4"></path></svg>
+        <input [(ngModel)]="searchTerm" type="search" placeholder="Search people, actions or details" aria-label="Search activity" />
+      </label>
+      <select [(ngModel)]="selectedModule" aria-label="Filter by module">
+        @for (module of modules; track module) { <option [value]="module">{{ module }}</option> }
+      </select>
+      <select [(ngModel)]="selectedStatus" aria-label="Filter by status">
+        <option>All statuses</option><option>Success</option><option>Warning</option><option>Failed</option>
+      </select>
+      @if (searchTerm || selectedModule !== 'All modules' || selectedStatus !== 'All statuses') {
+        <button type="button" (click)="clearFilters()">Clear</button>
+      }
+    </div>
+
+    <div class="portal-activity__title-row">
+      <div><h2>Portal activity</h2><p>Newest events appear first</p></div>
+      <span>{{ filteredActivities.length }} {{ filteredActivities.length === 1 ? 'event' : 'events' }}</span>
+    </div>
+
+    <div class="portal-activity__table-wrap">
+      <table>
+        <thead><tr><th>User</th><th>Action</th><th>Module</th><th>Details</th><th>Date &amp; time</th><th>Status</th></tr></thead>
+        <tbody>
+          @for (activity of filteredActivities; track activity.id) {
+            <tr>
+              <td><span class="portal-activity__avatar">{{ activity.initials }}</span><strong>{{ activity.actor }}</strong></td>
+              <td><span class="portal-activity__action portal-activity__action--{{ activity.tone }}">{{ activity.action }}</span></td>
+              <td><span class="portal-activity__module">{{ activity.module }}</span></td>
+              <td class="portal-activity__details">{{ activity.description }}</td>
+              <td class="portal-activity__date">{{ activity.occurredAt }}</td>
+              <td><span class="portal-activity__status portal-activity__status--{{ activity.status.toLowerCase() }}"><i></i>{{ activity.status }}</span></td>
+            </tr>
+          } @empty {
+            <tr><td colspan="6" class="portal-activity__empty"><strong>No activity found</strong><span>Try changing or clearing the filters.</span></td></tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  </section>
+</main>

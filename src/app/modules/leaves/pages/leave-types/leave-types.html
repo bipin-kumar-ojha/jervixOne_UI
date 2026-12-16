@@ -1,0 +1,62 @@
+<section class="leave-page">
+  <div class="leave-page-head">
+    <div><h2>Leave types</h2><p>Configure entitlement behaviour and request rules.</p></div>
+    @if (can('leave.type.create')) { <button class="leave-btn primary" (click)="newType()">Add leave type</button> }
+  </div>
+  @if (error) { <div class="leave-error"><span>{{error}}</span> <button class="leave-btn" type="button" (click)="load(true)">Retry</button></div> }
+  @if (loading()) { <div class="leave-card leave-empty">Loading leave types…</div> } @else { <div class="leave-grid">
+    @for (t of items; track t.id) {
+      <article class="leave-card leave-balance" [style.border-top-color]="t.color">
+        <div class="leave-page-head"><div><h2>{{t.name}}</h2><p>{{t.code}}</p></div><span class="leave-status" [class.approved]="t.isActive">{{t.isActive?'Active':'Inactive'}}</span></div>
+        <p class="leave-muted" style="min-height:40px">{{t.description||'No description provided.'}}</p>
+        <div class="leave-policy__meta">
+          <span class="leave-pill">{{t.isPaid?'Paid':'Unpaid'}}</span><span class="leave-pill">{{t.allowHalfDay?'Half-day allowed':'Full-day only'}}</span>
+          <span class="leave-pill">{{t.minimumDaysPerRequest}}–{{t.maximumDaysPerRequest}} days</span><span class="leave-pill">{{t.noticePeriodDays}} day notice</span>
+        </div>
+        @if (can('leave.type.update')) { <div class="leave-actions" style="margin-top:16px"><button class="leave-btn" (click)="edit(t)">Edit</button><button class="leave-btn" (click)="toggle(t)">{{t.isActive?'Disable':'Enable'}}</button></div> }
+      </article>
+    } @empty { <div class="leave-card leave-empty"><b>No leave types configured</b>Create a type or run initial setup.</div> }
+  </div> }
+</section>
+@if (editing) {
+  <div class="leave-modal-backdrop" (click)="editing=null">
+    <form class="leave-modal leave-type-dialog" (ngSubmit)="save()" (click)="$event.stopPropagation()">
+      <header class="leave-dialog__header">
+        <div><span class="leave-eyebrow">Leave configuration</span><h2>{{editing.id?'Edit leave type':'Create leave type'}}</h2><p>Set the identity, application limits, and employee rules.</p></div>
+        <button type="button" class="leave-dialog__close" aria-label="Close dialog" (click)="editing=null">×</button>
+      </header>
+      <div class="leave-dialog__body">
+        @if(error){<div class="leave-error">{{error}}</div>}
+        <section class="leave-dialog__section">
+          <div class="leave-dialog__section-head"><span>1</span><div><h3>Basic information</h3><p>Name and identify this leave category.</p></div></div>
+          <div class="leave-form">
+            <div class="leave-field"><label>Name *</label><input [(ngModel)]="editing.name" name="name" placeholder="e.g. Casual Leave" required></div>
+            <div class="leave-field"><label>Code *</label><input [(ngModel)]="editing.code" name="code" placeholder="e.g. CL" maxlength="12" required></div>
+            <div class="leave-field full"><label>Description</label><textarea [(ngModel)]="editing.description" name="description" placeholder="Explain when employees should use this leave type"></textarea></div>
+            <div class="leave-field leave-color-field"><label>Display color</label><div class="leave-color-control"><input type="color" [(ngModel)]="editing.color" name="color"><span>{{editing.color}}</span></div></div>
+          </div>
+        </section>
+        <section class="leave-dialog__section">
+          <div class="leave-dialog__section-head"><span>2</span><div><h3>Application limits</h3><p>Control notice and request duration.</p></div></div>
+          <div class="leave-form">
+            <div class="leave-field"><label>Notice period</label><div class="leave-input-suffix"><input type="number" min="0" [(ngModel)]="editing.noticePeriodDays" name="notice"><span>days</span></div></div>
+            <div class="leave-field"><label>Minimum per request</label><div class="leave-input-suffix"><input type="number" min="0.5" step="0.5" [(ngModel)]="editing.minimumDaysPerRequest" name="min"><span>days</span></div></div>
+            <div class="leave-field"><label>Maximum per request</label><div class="leave-input-suffix"><input type="number" min="0.5" step="0.5" [(ngModel)]="editing.maximumDaysPerRequest" name="max"><span>days</span></div></div>
+          </div>
+        </section>
+        <section class="leave-dialog__section">
+          <div class="leave-dialog__section-head"><span>3</span><div><h3>Rules and availability</h3><p>Choose how employees can use this leave.</p></div></div>
+          <div class="leave-option-grid">
+            <label class="leave-option"><span><b>Paid leave</b><small>Count this as paid time off</small></span><input type="checkbox" [(ngModel)]="editing.isPaid" name="paid"></label>
+            <label class="leave-option"><span><b>Allow half day</b><small>Permit half-day applications</small></span><input type="checkbox" [(ngModel)]="editing.allowHalfDay" name="half"></label>
+            <label class="leave-option"><span><b>Attachment required</b><small>Require supporting documents</small></span><input type="checkbox" [(ngModel)]="editing.requiresAttachment" name="attachment"></label>
+            <label class="leave-option"><span><b>Allow past dates</b><small>Permit backdated applications</small></span><input type="checkbox" [(ngModel)]="editing.allowPastDateApplication" name="past"></label>
+            <label class="leave-option"><span><b>Negative balance</b><small>Allow use beyond entitlement</small></span><input type="checkbox" [(ngModel)]="editing.negativeBalanceAllowed" name="negative"></label>
+            <label class="leave-option"><span><b>Active</b><small>Available for new applications</small></span><input type="checkbox" [(ngModel)]="editing.isActive" name="active"></label>
+          </div>
+        </section>
+      </div>
+      <footer class="leave-dialog__footer"><button type="button" class="leave-btn" (click)="editing=null">Cancel</button><button class="leave-btn primary" [disabled]="saving">{{saving?'Saving…':'Save leave type'}}</button></footer>
+    </form>
+  </div>
+}

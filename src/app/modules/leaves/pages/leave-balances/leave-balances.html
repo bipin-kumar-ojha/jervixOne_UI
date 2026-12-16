@@ -1,0 +1,32 @@
+<section class="leave-page">
+  <div class="leave-page-head">
+    <div><h2>{{scope==='admin'?'Employee leave balances':'My leave balances'}}</h2><p>Authoritative entitlement, usage, pending, and available days.</p></div>
+    <div class="leave-toolbar"><label class="leave-year-picker"><span>Leave year</span><input type="number" min="2000" max="2100" [(ngModel)]="year" (change)="load()" aria-label="Leave year"></label></div>
+  </div>
+  @if(error){<div class="leave-error">{{error}}</div>}
+  @if(loading()){
+    <article class="leave-card leave-balance-state"><span class="leave-state-spinner" aria-hidden="true"></span><div><b>Loading leave balances</b><p>Retrieving entitlement records for {{year}}…</p></div></article>
+  }@else if(balances().length===0){
+    <article class="leave-card leave-balance-state leave-balance-state--empty">
+      <div class="leave-state-icon" aria-hidden="true">◎</div>
+      <div><span class="leave-eyebrow">{{year}} leave year</span><h3>No balances found</h3><p>{{scope==='admin'?'No employee balance records have been generated for this leave year.':'Your leave entitlements have not been assigned for this leave year.'}}</p></div>
+      <div class="leave-state-actions">@if(scope==='admin'){<a class="leave-btn primary" routerLink="../policies">Review policies</a><a class="leave-btn" routerLink="../settings">Initialize balances</a>}@else{<a class="leave-btn" routerLink="../dashboard">Back to overview</a>}</div>
+    </article>
+  }@else{
+    <div class="simple-balance-list">
+      <header class="simple-balance-list__header"><div>Leave type</div><div>Available</div><div>Credited</div><div>Used</div><div>Pending</div><div>Adjusted</div>@if(scope==='admin'&&canAdjust()){<div></div>}</header>
+      @for(b of balances();track b.id){
+        <article class="simple-balance-row">
+          <div class="simple-balance-row__name"><strong>{{name(b)}}</strong><span>{{code(b)||'Leave'}}@if(scope==='admin'){ · {{b.employee?.name||'Employee'}}}</span></div>
+          <div class="simple-balance-row__available" data-label="Available"><strong>{{b.available}}</strong><span>{{b.available===1?'day':'days'}}</span></div>
+          <div class="simple-balance-row__value" data-label="Credited"><strong>{{b.credited}}</strong><span>days</span></div>
+          <div class="simple-balance-row__value" data-label="Used"><strong>{{b.used}}</strong><span>days</span></div>
+          <div class="simple-balance-row__value" data-label="Pending"><strong>{{b.pending}}</strong><span>days</span></div>
+          <div class="simple-balance-row__value" data-label="Adjusted"><strong>{{b.adjusted}}</strong><span>days</span></div>
+          @if(scope==='admin'&&canAdjust()){<button class="simple-balance-row__action" (click)="selected=b">Adjust</button>}
+        </article>
+      }
+    </div>
+  }
+</section>
+@if(selected){<div class="leave-modal-backdrop" (click)="selected=null"><form class="leave-modal leave-form" (ngSubmit)="adjust()" (click)="$event.stopPropagation()"><h2 class="full">Adjust leave balance</h2><div class="leave-field"><label>Adjustment</label><select [(ngModel)]="adjustmentType" name="adjustmentType"><option value="add">Add days</option><option value="subtract">Subtract days</option></select></div><div class="leave-field"><label>Days</label><input type="number" min="0.5" step="0.5" [(ngModel)]="days" name="days"></div><div class="leave-field full"><label>Audit reason *</label><textarea [(ngModel)]="reason" name="reason"></textarea></div><div class="leave-actions"><button type="button" class="leave-btn" (click)="selected=null">Cancel</button><button class="leave-btn primary">Save adjustment</button></div></form></div>}

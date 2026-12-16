@@ -6,6 +6,7 @@ import { RouterModule } from '@angular/router';
 import { DynamicFormModalComponent } from '../../../../../shared/dynamic-form-modal/dynamic-form-modal';
 import { FormField } from '../../../../../core/models/form-field.model';
 import { DepartmentCard } from '../../components/department-card/department-card';
+import { AlertService } from '../../../../../core/services/alert.service';
 
 @Component({
   selector: 'app-department-list',
@@ -16,6 +17,7 @@ import { DepartmentCard } from '../../components/department-card/department-card
 })
 export class DepartmentList implements OnInit {
   private service = inject(DepartmentsService);
+  private alerts = inject(AlertService);
 
   departments = signal<Department[]>([]);
   filteredDepartments = signal<Department[]>([]);
@@ -101,26 +103,28 @@ export class DepartmentList implements OnInit {
         next: () => {
           this.closeAddDepartmentModal();
           this.loadDepartments();
+          void this.alerts.success('Department updated', 'The department was updated successfully.');
         },
-        error: () => console.error('Failed to update department')
+        error: (error) => void this.alerts.error('Update failed', this.alerts.messageFrom(error, 'Failed to update department.'))
       });
     } else {
       this.service.createDepartment(data).subscribe({
         next: () => {
           this.closeAddDepartmentModal();
           this.loadDepartments();
+          void this.alerts.success('Department created', 'The department was created successfully.');
         },
-        error: () => console.error('Failed to create department')
+        error: (error) => void this.alerts.error('Creation failed', this.alerts.messageFrom(error, 'Failed to create department.'))
       });
     }
   }
 
-  deleteDepartment(id: string) {
-    if (!confirm('Delete this department?')) return;
+  async deleteDepartment(id: string) {
+    if (!await this.alerts.confirm('Delete department?', 'This action cannot be undone.', 'Delete')) return;
 
     this.service.deleteDepartment(id).subscribe({
-      next: () => this.loadDepartments(),
-      error: (err) => console.error(err)
+      next: () => { this.loadDepartments(); void this.alerts.success('Department deleted'); },
+      error: (error) => void this.alerts.error('Deletion failed', this.alerts.messageFrom(error, 'Failed to delete department.'))
     });
   }
 

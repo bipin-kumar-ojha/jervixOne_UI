@@ -13,17 +13,26 @@ export class PermissionService {
   }
   
   has(permission: string): boolean {
-  const user = localStorage.getItem('user');
-  if (!user) return false;
+    const user = localStorage.getItem('user');
+    if (!user) return false;
 
-  const parsedUser = JSON.parse(user);
-  const role = parsedUser.role;
+    try {
+      const parsedUser = JSON.parse(user);
+      const role = parsedUser.role;
 
-  if (!role) return false;
+      if (!role || typeof role === 'string') return false;
 
-  // ✅ Super Admin / System Role
-  if (role.isSystem) return true;
+      const normalizedRoleName = String(role.name || '')
+        .replace(/[\s_-]/g, '')
+        .toLowerCase();
 
-  return role.permissions?.includes(permission);
-}
+      // Super Admin is organization-wide even when older login responses omit
+      // the isSystem flag. Other roles continue to use their assigned permissions.
+      if (role.isSystem || normalizedRoleName === 'superadmin') return true;
+
+      return Array.isArray(role.permissions) && role.permissions.includes(permission);
+    } catch {
+      return false;
+    }
+  }
 }

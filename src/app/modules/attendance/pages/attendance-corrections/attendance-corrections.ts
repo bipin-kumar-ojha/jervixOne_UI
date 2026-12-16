@@ -2,17 +2,20 @@ import { CommonModule } from '@angular/common';
 import { HttpErrorResponse } from '@angular/common/http';
 import { Component, DestroyRef, OnDestroy, OnInit, inject, signal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
-import { RouterModule } from '@angular/router';
+import { ActivatedRoute, RouterModule } from '@angular/router';
 import { finalize } from 'rxjs';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { PermissionService } from '../../../../core/services/permission.service';
+import { AlertService } from '../../../../core/services/alert.service';
 import { AttendanceCorrectionRequest, CorrectionFilter, CorrectionType, WorkMode } from '../../models/attendance.model';
 import { AttendanceService } from '../../services/attendance.service';
 
-@Component({ selector: 'app-attendance-corrections', standalone: true, imports: [CommonModule, ReactiveFormsModule, RouterModule], templateUrl: './attendance-corrections.html', styleUrl: './attendance-corrections.scss' })
+@Component({ selector: 'app-attendance-corrections', standalone: true, imports: [CommonModule, ReactiveFormsModule, RouterModule], templateUrl: './attendance-corrections.html', styleUrls: ['./attendance-corrections.scss', './attendance-corrections-fixes.scss', '../../attendance-responsive.scss'] })
 export class AttendanceCorrections implements OnInit, OnDestroy {
   private service = inject(AttendanceService);
   private permissions = inject(PermissionService);
+  private alerts = inject(AlertService);
+  private route = inject(ActivatedRoute);
   private fb = inject(FormBuilder);
   private destroyRef = inject(DestroyRef);
   readonly loading = signal(true);
@@ -26,7 +29,7 @@ export class AttendanceCorrections implements OnInit, OnDestroy {
   readonly reviewMode = signal<'approve' | 'reject' | null>(null);
   readonly toast = signal<{ type: 'success' | 'error'; message: string } | null>(null);
   readonly correctionTypes: CorrectionType[] = ['Missing Check-in', 'Missing Checkout', 'Incorrect Check-in', 'Incorrect Checkout', 'Incorrect Work Mode', 'Incorrect Break Duration', 'Other'];
-  readonly workModes: WorkMode[] = ['Office', 'Work From Home', 'Remote', 'Client Location'];
+  readonly workModes: WorkMode[] = ['Office', 'Work From Home', 'Hybrid', 'Field'];
   readonly filterForm = this.fb.nonNullable.group({ search: '', status: '' });
   readonly requestForm = this.fb.group({
     attendanceDate: ['', Validators.required], type: ['Missing Check-in' as CorrectionType, Validators.required],
@@ -35,9 +38,14 @@ export class AttendanceCorrections implements OnInit, OnDestroy {
   });
   readonly reviewForm = this.fb.nonNullable.group({ comment: '' });
   private toastId: ReturnType<typeof setTimeout> | null = null;
+  private requestedRequestId: string | null = null;
 
   ngOnInit(): void {
-    if (!this.can('attendance.request_correction') && this.can('attendance.approve_correction')) this.activeTab.set('pending');
+    const requestedScope = this.route.snapshot.queryParamMap.get('scope');
+    this.requestedRequestId = this.route.snapshot.queryParamMap.get('requestId');
+    if (requestedScope === 'pending' && this.can('attendance.approve_correction')) this.activeTab.set('pending');
+    else if (requestedScope === 'reviewed' && this.can('attendance.approve_correction')) this.activeTab.set('reviewed');
+    else if (!this.can('attendance.request_correction') && this.can('attendance.approve_correction')) this.activeTab.set('pending');
     if (this.can('attendance.request_correction')) this.refreshMinePending();
     this.loadRequests();
     this.filterForm.valueChanges.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(() => this.loadRequests());
@@ -50,7 +58,7 @@ export class AttendanceCorrections implements OnInit, OnDestroy {
     this.loading.set(true); this.error.set('');
     const filter: CorrectionFilter = { scope: this.activeTab(), search: this.filterForm.controls.search.value, status: this.filterForm.controls.status.value as CorrectionFilter['status'], page: 1, limit: 50 };
     this.service.getCorrectionRequests(filter).pipe(finalize(() => this.loading.set(false)), takeUntilDestroyed(this.destroyRef)).subscribe({
-      next: (result) => this.requests.set(result.requests.map((request) => ({ ...request, isMine: request.isMine || this.activeTab() === 'mine' }))), error: (error: HttpErrorResponse) => this.error.set(this.errorMessage(error, 'Correction requests could not be loaded.')),
+      next: (result) => { const requests = result.requests.map((request) => ({ ...request, isMine: request.isMine || this.activeTab() === 'mine' })); this.requests.set(requests); if (this.requestedRequestId) { const requested = requests.find((item) => item.id === this.requestedRequestId); this.requestedRequestId = null; if (requested) this.openDetails(requested); } }, error: (error: HttpErrorResponse) => this.error.set(this.errorMessage(error, 'Correction requests could not be loaded.')),
     });
   }
   openRequestDialog(): void { this.requestForm.reset({ attendanceDate: '', type: 'Missing Check-in', requestedCheckIn: '', requestedCheckOut: '', requestedWorkMode: null, requestedBreakMinutes: null, requestedNotes: '', reason: '', attachmentName: null }); this.requestDialog.set(true); }
@@ -62,7 +70,7 @@ export class AttendanceCorrections implements OnInit, OnDestroy {
   }
   submitRequest(): void {
     if (!this.can('attendance.request_correction') || this.saving()) return;
-    if (this.requestForm.invalid) { this.requestForm.markAllAsTouched(); return; }
+    if (this.requestForm.invalid) { this.requestForm.markAllAsTouched(); this.notify('error','Please complete all required correction-request fields.'); return; }
     const value = this.requestForm.getRawValue();
     const missingRequiredValue =
       ((value.type === 'Missing Check-in' || value.type === 'Incorrect Check-in') && !value.requestedCheckIn) ||
@@ -85,7 +93,7 @@ export class AttendanceCorrections implements OnInit, OnDestroy {
     if (!this.can('attendance.approve_correction') || this.saving()) return;
     const request = this.selected(); const mode = this.reviewMode(); if (!request || !mode) return;
     const comment = this.reviewForm.controls.comment.value.trim();
-    if (mode === 'reject' && !comment) { this.reviewForm.controls.comment.setErrors({ required: true }); return; }
+    if (mode === 'reject' && !comment) { this.reviewForm.controls.comment.setErrors({ required: true }); this.notify('error','A rejection reason is required.'); return; }
     this.saving.set(true);
     const action = mode === 'approve' ? this.service.approveCorrectionRequest(request.id, comment) : this.service.rejectCorrectionRequest(request.id, comment);
     action.pipe(finalize(() => this.saving.set(false)), takeUntilDestroyed(this.destroyRef)).subscribe({
@@ -100,6 +108,20 @@ export class AttendanceCorrections implements OnInit, OnDestroy {
     });
   }
   hasPendingForDate(date: string): boolean { return this.minePending().some((request) => request.status === 'Pending' && this.dateKey(request.attendanceDate) === this.dateKey(date)); }
+  comparisonLines(value: string): Array<{ label: string; value: string }> {
+    if (!value || value === 'Not available') return [{ label: 'Details', value: 'Not available' }];
+    const labels: Record<string, string> = { checkInAt: 'Check in', checkOutAt: 'Check out', workMode: 'Work mode', totalBreakMinutes: 'Break duration', status: 'Status', remarks: 'Remarks', checkIn: 'Check in', checkOut: 'Check out' };
+    return value.split(' · ').map((part) => {
+      const separator = part.indexOf(':');
+      if (separator < 0) return { label: 'Value', value: part };
+      const key = part.slice(0, separator).trim(); const raw = part.slice(separator + 1).trim();
+      const timestamp = /^\d{4}-\d{2}-\d{2}T/.test(raw) ? new Date(raw) : null;
+      const formatted = timestamp && Number.isFinite(timestamp.getTime())
+        ? new Intl.DateTimeFormat(undefined, { dateStyle: 'medium', timeStyle: 'short' }).format(timestamp)
+        : key === 'totalBreakMinutes' ? `${raw || '0'} min` : raw;
+      return { label: labels[key] || key.replace(/([A-Z])/g, ' $1').replace(/^./, (letter) => letter.toUpperCase()), value: formatted || '—' };
+    });
+  }
   private refreshMinePending(): void {
     if (!this.can('attendance.request_correction')) return;
     this.service.getCorrectionRequests({ scope: 'mine', search: '', status: 'Pending', page: 1, limit: 100 }).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
@@ -107,7 +129,7 @@ export class AttendanceCorrections implements OnInit, OnDestroy {
       error: () => this.minePending.set([]),
     });
   }
-  private notify(type: 'success' | 'error', message: string): void { if (this.toastId) clearTimeout(this.toastId); this.toast.set({ type, message }); this.toastId = setTimeout(() => this.toast.set(null), 3600); }
+  private notify(type: 'success' | 'error', message: string): void { if(type==='success')void this.alerts.success('Attendance request updated',message);else void this.alerts.error('Attendance request failed',message); }
   private errorMessage(error: HttpErrorResponse, fallback: string): string {
     if (typeof error.error?.message === 'string') return error.error.message;
     if (error.status === 403) return 'You do not have permission to perform this attendance action.';

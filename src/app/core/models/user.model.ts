@@ -4,6 +4,7 @@ export interface AppUser {
   _id: string;
   name: string;
   email: string;
+  mobile?: string;
   role: Role;
   organizationId?: string;
   isActive: boolean;
@@ -38,6 +39,7 @@ export interface RegisterOrgRequest {
   orgName: string;
   adminName: string;
   adminEmail: string;
+  adminMobile: string;
   adminPassword: string;
 }
 
@@ -55,6 +57,7 @@ export interface RegisterOrgResponse {
       id: string;
       name: string;
       email: string;
+      mobile?: string;
     };
     activationCode: string;
   };

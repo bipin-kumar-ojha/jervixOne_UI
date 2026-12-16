@@ -22,9 +22,10 @@
           Back to Employees
         </div>
 
-        <button class="edit-btn" type="button" (click)="openEditEmployee()">
+        <button *ngIf="canEdit()" class="edit-btn" type="button" (click)="openEditEmployee()">
           Edit
         </button>
+        <button *ngIf="canUpdateStatus()" class="edit-btn" type="button" (click)="changeStatus()">{{ isActive() ? 'Deactivate Employee' : 'Reactivate Employee' }}</button>
       </div>
 
       <div class="profile-main-row">
@@ -40,10 +41,10 @@
           <div class="profile-info">
             <p class="profile-eyebrow">Employee Profile</p>
             <h1>{{ employee().name }}</h1>
-            <p class="designation">{{ employee().designation?.name }}</p>
+            <p class="designation">{{ referenceName(employee().designation) }}</p>
 
             <div class="badges">
-              <span class="badge dept">{{ employee().department?.name }}</span>
+              <span class="badge dept">{{ referenceName(employee().department) }}</span>
               <span class="badge status">{{ employee().status }}</span>
               <span class="emp-id">ID: {{ employee().employeeId }}</span>
             </div>
@@ -85,10 +86,10 @@
       <mat-tab label="Overview">
         <div class="metrics-row">
           <div class="metric-card">
-            <div class="icon green" aria-hidden="true">₹</div>
+            <div class="icon green" aria-hidden="true">P</div>
             <div class="content">
-              <p>Salary</p>
-              <h4>₹{{ employee().salary | number }}</h4>
+              <p>Payroll status</p>
+              <h4>{{ salaryStatusLabel() }}</h4>
             </div>
           </div>
 
@@ -104,7 +105,7 @@
             <div class="icon purple" aria-hidden="true"></div>
             <div class="content">
               <p>Manager</p>
-              <h4>{{ employee().manager?.name }}</h4>
+              <h4>{{ referenceName(employee().manager) }}</h4>
             </div>
           </div>
 
@@ -144,9 +145,11 @@
 
           <div class="info-grid">
             <div class="info-item"><span class="label">Employee ID</span><span class="value">{{ employee().employeeId }}</span></div>
-            <div class="info-item"><span class="label">Department</span><span class="value">{{ employee().department?.name }}</span></div>
-            <div class="info-item"><span class="label">Designation</span><span class="value">{{ employee().designation?.name }}</span></div>
-            <div class="info-item"><span class="label">Manager</span><span class="value">{{ employee().manager?.name }}</span></div>
+            <div class="info-item"><span class="label">Department</span><span class="value">{{ referenceName(employee().department) }}</span></div>
+            <div class="info-item"><span class="label">Designation</span><span class="value">{{ referenceName(employee().designation) }}</span></div>
+            <div class="info-item"><span class="label">Manager</span><span class="value">{{ referenceName(employee().manager) }}</span></div>
+            <div class="info-item"><span class="label">Role</span><span class="value">{{ referenceName(employee().role) }}</span></div>
+            <div class="info-item"><span class="label">Work location</span><span class="value">{{ referenceName(employee().workLocationId) }}</span></div>
             <div class="info-item"><span class="label">Joining</span><span class="value">{{ employee().dateOfJoining | date }}</span></div>
             <div class="info-item"><span class="label">Type</span><span class="value">{{ employee().employmentType }}</span></div>
             <div class="info-item"><span class="label">Probation</span><span class="value">{{ employee().probationPeriod }} days</span></div>
@@ -156,17 +159,17 @@
         <div class="section-card">
           <div class="section-header">
             <div class="icon">C</div>
-            <h3>Compensation</h3>
+            <h3>Payroll</h3>
           </div>
 
           <div class="info-grid">
-            <div class="info-item"><span class="label">Salary</span><span class="value">₹{{ employee().salary | number }}</span></div>
-            <div class="info-item"><span class="label">Structure</span><span class="value">{{ employee().salaryStructure }}</span></div>
-            <div class="info-item"><span class="label">Last Salary</span><span class="value">₹{{ employee().lastDrawnSalary | number }}</span></div>
+            <div class="info-item"><span class="label">Salary status</span><span class="value"><span class="payroll-status payroll-status--{{ employee().salaryStatus || 'not_assigned' }}">{{ salaryStatusLabel() }}</span></span></div>
+            <div class="info-item"><span class="label">Payroll eligibility</span><span class="value">{{ employee().payrollEligible ? 'Eligible' : 'Not eligible' }}</span></div>
+            <div class="info-item"><span class="label">Salary information</span><span class="value">Salary information is managed through Payroll.</span></div>
           </div>
         </div>
 
-        <div class="section-card">
+        <div *ngIf="hasSensitiveInformation()" class="section-card">
           <div class="section-header">
             <div class="icon">B</div>
             <h3>Bank Details</h3>
@@ -174,7 +177,7 @@
 
           <div class="info-grid">
             <div class="info-item"><span class="label">Bank</span><span class="value">{{ employee().bankName }}</span></div>
-            <div class="info-item"><span class="label">Account</span><span class="value">{{ employee().accountNumber }}</span></div>
+            <div *ngIf="canViewSensitive()" class="info-item"><span class="label">Account</span><span class="value" [class.masked-value]="isMasked(employee().accountNumber)">{{ employee().accountNumber || 'Not provided' }}</span></div>
             <div class="info-item"><span class="label">IFSC</span><span class="value">{{ employee().ifsc }}</span></div>
             <div class="info-item"><span class="label">Branch</span><span class="value">{{ employee().branchName }}</span></div>
           </div>
@@ -217,8 +220,9 @@
           </div>
 
           <div class="info-grid">
-            <div class="info-item"><span class="label">PAN</span><span class="value">{{ employee().pan }}</span></div>
-            <div class="info-item"><span class="label">Aadhaar</span><span class="value">{{ employee().aadhaar }}</span></div>
+            <div class="info-item"><span class="label">PAN</span><span class="value" [class.masked-value]="isMasked(employee().pan)">{{ employee().pan || 'Not provided' }}</span></div>
+            <div class="info-item"><span class="label">Aadhaar</span><span class="value" [class.masked-value]="isMasked(employee().aadhaar)">{{ employee().aadhaar || 'Not provided' }}</span></div>
+            <div class="info-item"><span class="label">Bank account</span><span class="value" [class.masked-value]="isMasked(employee().accountNumber)">{{ employee().accountNumber || 'Not provided' }}</span></div>
             <div class="info-item"><span class="label">Passport</span><span class="value">{{ employee().passport }}</span></div>
             <div class="info-item"><span class="label">DL</span><span class="value">{{ employee().drivingLicense }}</span></div>
             <div class="info-item"><span class="label">UAN</span><span class="value">{{ employee().uan }}</span></div>

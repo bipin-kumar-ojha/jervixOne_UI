@@ -1,5 +1,7 @@
 <header class="header">
   <div class="header__container">
+    
+    <!-- LEFT: MENU TOGGLE & WORKSPACE TITLE -->
     <div class="header__left">
       <button
         class="header__menu-btn"
@@ -13,13 +15,17 @@
         <span></span>
         <span></span>
       </button>
+
       <div class="header__page">
         <span class="header__eyebrow">Workspace</span>
         <strong>{{ orgName || 'Jervix One' }}</strong>
       </div>
     </div>
 
+    <!-- RIGHT: SEARCH, NOTIFICATIONS, PROFILE MENU -->
     <div class="header__right">
+      
+      <!-- Search Input -->
       <div class="header__search" role="search">
         <svg class="header__search-icon" viewBox="0 0 24 24" fill="none">
           <circle cx="11" cy="11" r="7" stroke="currentColor" stroke-width="2"/>
@@ -28,7 +34,8 @@
         <input type="search" placeholder="Search workspace" aria-label="Search workspace" />
       </div>
 
-      <button class="header__icon-btn" aria-label="Notifications">
+      <!-- Notifications Bell -->
+      <button class="header__icon-btn" aria-label="Notifications" type="button">
         <svg
           class="header__icon-svg"
           xmlns="http://www.w3.org/2000/svg"
@@ -47,10 +54,10 @@
          m6 0v1a3 3 0 11-6 0v-1"
           />
         </svg>
-
         <span class="header__badge">3</span>
       </button>
 
+      <!-- Profile & Settings Dropdown -->
       <div class="header__profile">
         <button
           class="header__profile-btn"
@@ -72,10 +79,15 @@
         </button>
 
         <div class="header__dropdown" [class.header__dropdown--open]="profileMenuOpen()">
-          <button (click)="openProfile()">My Profile</button>
-          <button (click)="logout()">Logout</button>
+          <button type="button" (click)="openProfile()">My Profile</button>
+          @for (item of settingsModules(); track item.route) {
+            <button type="button" (click)="navigateTo(resolveRoute(item))">{{ item.name }}</button>
+          }
+          <button type="button" (click)="logout()" class="header__logout-btn">Logout</button>
         </div>
       </div>
+
     </div>
+
   </div>
 </header>

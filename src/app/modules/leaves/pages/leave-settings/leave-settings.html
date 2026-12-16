@@ -1,0 +1,32 @@
+<section class="leave-page">
+  <div class="leave-page-head"><div><h2>Leave settings</h2><p>Organization defaults for requests, privacy, and attendance integration.</p></div>@if(can('leave.setup')){<button class="leave-btn" (click)="setup()">Initialize defaults</button>}</div>
+  @if(error){<div class="leave-error">{{error}}</div>} @if(message){<div class="leave-success">{{message}}</div>}
+  @if(needsSetup){
+    <article class="leave-card leave-empty"><b>Leave Management needs initial setup</b><p>Create safe default leave types, policy, balances, and settings for this organization.</p>@if(can('leave.setup')){<button class="leave-btn primary" (click)="setup()">Run initial setup</button>}</article>
+  }@else if(loading()){
+    <div class="leave-card leave-empty">Loading settings…</div>
+  }@else if(model){
+    <form class="leave-page" (ngSubmit)="save()">
+      <article class="leave-card"><h2>Leave year & date rules</h2><div class="leave-form" style="margin-top:18px">
+        <div class="leave-field"><label>Leave year starts</label><select [(ngModel)]="model.leaveYearStartMonth" name="startMonth">@for(month of months;track $index){<option [ngValue]="$index+1">{{month}}</option>}</select></div>
+        <div class="leave-field"><label>Maximum future application days</label><input type="number" [(ngModel)]="model.maximumFutureApplicationDays" name="futureDays"></div>
+        <div class="leave-field"><label>Maximum past application days</label><input type="number" min="0" [(ngModel)]="model.maximumPastApplicationDays" name="pastDays" [disabled]="!model.allowPastDateApplication"></div>
+        <div class="leave-field"><label>Timezone</label><input [(ngModel)]="model.timezone" name="timezone" placeholder="Asia/Kolkata"></div>
+        <label class="leave-toggle full">Exclude weekends by default <input type="checkbox" [(ngModel)]="model.excludeWeekendsByDefault" name="weekends"></label>
+        <label class="leave-toggle full">Exclude holidays by default <input type="checkbox" [(ngModel)]="model.excludeHolidaysByDefault" name="holidays"></label>
+        <label class="leave-toggle full">Allow past-date applications <input type="checkbox" [(ngModel)]="model.allowPastDateApplication" name="past"></label>
+        <label class="leave-toggle full">Allow future leave applications <input type="checkbox" [(ngModel)]="model.allowFutureLeave" name="future"></label>
+      </div></article>
+      <article class="leave-card"><h2>Request governance</h2>
+        <label class="leave-toggle">Require an application reason <input type="checkbox" [(ngModel)]="model.requireReason" name="reason"></label>
+        <div class="leave-field" style="margin:16px 0"><label>Minimum reason length</label><input type="number" min="0" [(ngModel)]="model.minimumReasonLength" name="reasonLength" [disabled]="!model.requireReason"></div>
+        <label class="leave-toggle">Allow employee withdrawal <input type="checkbox" [(ngModel)]="model.allowEmployeeWithdrawal" name="withdrawal"></label>
+        <label class="leave-toggle">Allow approved leave cancellation <input type="checkbox" [(ngModel)]="model.allowApprovedLeaveCancellation" name="cancellation"></label>
+        <label class="leave-toggle">Show leave reasons in team calendar <input type="checkbox" [(ngModel)]="model.showTeamLeaveReason" name="privacy"></label>
+      </article>
+      <article class="leave-card"><h2>Attendance integration</h2><label class="leave-toggle">Block check-in and checkout on approved leave <input type="checkbox" [(ngModel)]="model.blockAttendanceOnApprovedLeave" name="attendance"></label><p class="leave-muted" style="margin-top:12px">Approved leave is displayed as “On approved leave”; rejected or withdrawn requests do not alter attendance.</p></article>
+      <article class="leave-card"><h2>Attachments</h2><div class="leave-form" style="margin-top:18px"><div class="leave-field"><label>Maximum attachment size (bytes)</label><input type="number" min="1" [(ngModel)]="model.maximumAttachmentSize" name="attachmentSize"></div><div class="leave-field"><label>Allowed MIME types</label><input [ngModel]="model.attachmentAllowedTypes.join(', ')" (ngModelChange)="setAttachmentTypes($event)" name="attachmentTypes" placeholder="application/pdf, image/jpeg"></div></div></article>
+      @if(can('leave.settings.update')){<div class="leave-actions"><button class="leave-btn primary" [disabled]="saving()">{{saving()?'Saving…':'Save settings'}}</button></div>}
+    </form>
+  }
+</section>

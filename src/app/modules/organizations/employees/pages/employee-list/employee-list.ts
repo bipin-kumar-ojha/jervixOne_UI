@@ -9,11 +9,14 @@ import { EmployeeCard } from '../../components/employee-card/employee-card';
 import { DepartmentsService } from '../../../departments/departments.service';
 import { DesignationService } from '../../../designations/designations.service';
 import { PermissionService } from '../../../../../core/services/permission.service';
+import { AlertService } from '../../../../../core/services/alert.service';
+import { FormsModule } from '@angular/forms';
+import { SubscriptionService } from '../../../../../core/services/subscription.service';
 
 @Component({
   selector: 'app-employee-list',
   standalone: true,
-  imports: [CommonModule, RouterModule, EmployeeCard, EmployeeCreate],
+  imports: [CommonModule, FormsModule, RouterModule, EmployeeCard, EmployeeCreate],
   templateUrl: './employee-list.html',
   styleUrl: './employee-list.scss',
 })
@@ -24,8 +27,14 @@ export class EmployeeList implements OnInit {
   private departmentService = inject(DepartmentsService);
   private designationService = inject(DesignationService);
   private permissionService = inject(PermissionService);
+  private alerts = inject(AlertService);
+  subscriptionService = inject(SubscriptionService);
 
   readonly createPermission = 'employee.create';
+  search = '';
+  departmentFilter = '';
+  statusFilter = '';
+  salaryStatusFilter = '';
 
   employees = signal<Employee[]>([]);
   activeEmployees = computed(
@@ -52,7 +61,7 @@ export class EmployeeList implements OnInit {
     // 2. Address
     { type: 'textarea', name: 'permanentAddress', label: 'Permanent Address', placeholder: 'Enter Permanent Address', required: true },
     { type: 'textarea', name: 'currentAddress', label: 'Current Address', placeholder: 'Enter Current Address' },
-    // 3. Legal & Payroll Compliance
+    // 3. Legal and statutory information
     { type: 'text', name: 'pan', label: 'PAN Number', placeholder: 'Enter PAN Number', required: true },
     { type: 'text', name: 'aadhaar', label: 'Aadhaar Number', placeholder: 'Enter Aadhaar Number', required: true },
     { type: 'text', name: 'passport', label: 'Passport Number', placeholder: 'Enter Passport Number (optional)' },
@@ -66,13 +75,11 @@ export class EmployeeList implements OnInit {
     { type: 'text', name: 'dateOfJoining', label: 'Date of Joining', placeholder: 'YYYY-MM-DD', required: true },
     { type: 'select', name: 'employmentType', label: 'Employment Type', options: [ { label: 'Full-time', value: 'full-time' }, { label: 'Contract', value: 'contract' }, { label: 'Intern', value: 'intern' } ], required: true },
     { type: 'number', name: 'probationPeriod', label: 'Probation Period (days)', placeholder: 'Enter Probation Period' },
-    // 5. Salary & Bank Details
-    { type: 'number', name: 'salary', label: 'Salary', placeholder: 'Enter Salary' },
+    // 5. Bank Details
     { type: 'text', name: 'bankName', label: 'Bank Name', placeholder: 'Enter Bank Name' },
     { type: 'text', name: 'accountNumber', label: 'Account Number', placeholder: 'Enter Account Number' },
     { type: 'text', name: 'ifsc', label: 'IFSC Code', placeholder: 'Enter IFSC Code' },
     { type: 'text', name: 'branchName', label: 'Branch Name', placeholder: 'Enter Branch Name' },
-    { type: 'text', name: 'salaryStructure', label: 'Salary Structure (CTC breakdown)', placeholder: 'Enter CTC breakdown (optional)' },
     // 6. Educational Details
     { type: 'text', name: 'highestQualification', label: 'Highest Qualification', placeholder: 'Enter Highest Qualification' },
     { type: 'text', name: 'university', label: 'University / Board', placeholder: 'Enter University or Board' },
@@ -101,6 +108,7 @@ export class EmployeeList implements OnInit {
   ngOnInit(): void {
     this.loadEmployees();
     this.loadDropdownData();
+    this.subscriptionService.load().subscribe({ error: () => undefined });
   }
 
   getDepartmentName(dep: any): string {
@@ -170,9 +178,16 @@ export class EmployeeList implements OnInit {
   loadEmployees() {
     this.loading.set(true);
 
-    this.service.getEmployees().subscribe({
-      next: (data) => {
-        this.employees.set(data || []);
+    this.service.getEmployeeList({
+      search: this.search.trim() || undefined,
+      department: this.departmentFilter || undefined,
+      status: this.statusFilter || undefined,
+      salaryStatus: (this.salaryStatusFilter as any) || undefined,
+      sortBy: 'name',
+      sortOrder: 'asc',
+    }).subscribe({
+      next: (result) => {
+        this.employees.set(result.employees || []);
         this.loading.set(false);
         this.setManagerOptions();
       },
@@ -190,6 +205,11 @@ export class EmployeeList implements OnInit {
   // 🔥 OPEN MODAL
   openAddEmployeeModal() {
     if (!this.canCreateEmployee()) return;
+    if (this.subscriptionService.isLimitReached('employees')) {
+      const limit = this.subscriptionService.subscription()?.usage.employees.limit;
+      void this.alerts.warning('Employee limit reached', `Your current subscription allows up to ${limit} employees. Upgrade your subscription to add more employees.`);
+      return;
+    }
 
     this.loadDropdownData();
     this.showAddEmployee.set(true);
@@ -197,6 +217,10 @@ export class EmployeeList implements OnInit {
 
   canCreateEmployee(): boolean {
     return this.permissionService.has(this.createPermission);
+  }
+
+  canUpdateStatus(): boolean {
+    return this.permissionService.has('employee.status.update');
   }
 
   closeAddEmployeeModal() {
@@ -210,14 +234,33 @@ export class EmployeeList implements OnInit {
 
   onEmployeeCreated() {
     this.loadEmployees();
+    this.subscriptionService.refresh().subscribe({ error: () => undefined });
   }
 
-  deleteEmployee(id: string) {
-    if (!confirm('Delete employee?')) return;
+  async changeEmployeeStatus(employee: Employee) {
+    if (!this.canUpdateStatus()) return;
+    const active = this.isActiveStatus(employee.status);
+    let reason = '';
+    if (active) {
+      const confirmed = await this.alerts.confirm(
+        'Deactivate employee?',
+        'Login access will be disabled. Historical records and the profile image will be preserved, and the employee can be reactivated later.',
+        'Deactivate',
+      );
+      if (!confirmed) return;
+      const enteredReason = await this.alerts.prompt('Reason for deactivation', 'Enter the reason for deactivating this employee');
+      if (enteredReason === null) return;
+      reason = enteredReason;
+    } else if (!await this.alerts.confirm('Reactivate employee?', 'Portal login access will be restored. Payroll eligibility will not be changed.', 'Reactivate')) {
+      return;
+    }
 
-    this.service.deleteEmployee(id).subscribe({
-      next: () => this.loadEmployees(),
-      error: (err) => console.error(err)
+    this.service.updateEmployeeStatus(employee._id, active ? 'inactive' : 'active', reason).subscribe({
+      next: (response) => {
+        this.loadEmployees();
+        void this.alerts.success(response?.message || `Employee ${active ? 'deactivated' : 'reactivated'}`);
+      },
+      error: (error) => void this.alerts.error('Status update failed', this.alerts.messageFrom(error, 'Failed to update employee status.'))
     });
   }
 }

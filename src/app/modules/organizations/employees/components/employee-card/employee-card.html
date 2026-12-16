@@ -38,15 +38,20 @@
       Joined {{ employee.dateOfJoining ? (employee.dateOfJoining | date: 'MMM yyyy') : 'N/A' }}
     </p>
     <p>
-      <span [ngClass]="{'status-badge': true, 'active': employee.status === 'Active', 'inactive': employee.status !== 'Active'}">
-        {{ employee.status || 'Active' }}
+      <span [ngClass]="{'status-badge': true, 'active': isActive(), 'inactive': !isActive()}">
+        {{ isActive() ? 'Active' : 'Inactive' }}
       </span>
     </p>
+    <p>Payroll: <strong>{{ salaryStatusLabel() }}</strong> · {{ employee.payrollEligible ? 'Eligible' : 'Not eligible' }}</p>
   </div>
 
   <!-- EMPLOYEE ID BOTTOM RIGHT -->
   <div class="employee-card__id">
     ID: {{ employee.employeeId || employee._id }}
   </div>
+
+  <button *ngIf="canUpdateStatus" type="button" class="employee-card__status-action" (click)="$event.stopPropagation(); statusChange.emit()">
+    {{ isActive() ? 'Deactivate Employee' : 'Reactivate Employee' }}
+  </button>
 
 </div>

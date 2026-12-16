@@ -6,6 +6,7 @@ import { FormField } from '../../../../../core/models/form-field.model';
 import { Designation } from '../../designation.model';
 import { DynamicFormModalComponent } from '../../../../../shared/dynamic-form-modal/dynamic-form-modal';
 import { DesignationCard } from '../../components/designation-card/designation-card';
+import { AlertService } from '../../../../../core/services/alert.service';
 
 @Component({
   standalone: true,
@@ -16,6 +17,7 @@ import { DesignationCard } from '../../components/designation-card/designation-c
 })
 export class DesignationList implements OnInit {
   private service = inject(DesignationService);
+  private alerts = inject(AlertService);
 
   designations = signal<Designation[]>([]);
   filteredDesignations = signal<Designation[]>([]);
@@ -84,26 +86,28 @@ export class DesignationList implements OnInit {
         next: () => {
           this.closeAddDesignationModal();
           this.ngOnInit();
+          void this.alerts.success('Designation updated', 'The designation was updated successfully.');
         },
-        error: () => console.error('Failed to update designation'),
+        error: (error) => void this.alerts.error('Update failed', this.alerts.messageFrom(error, 'Failed to update designation.')),
       });
     } else {
       this.service.createDesignation(data).subscribe({
         next: () => {
           this.closeAddDesignationModal();
           this.ngOnInit();
+          void this.alerts.success('Designation created', 'The designation was created successfully.');
         },
-        error: () => console.error('Failed to create designation'),
+        error: (error) => void this.alerts.error('Creation failed', this.alerts.messageFrom(error, 'Failed to create designation.')),
       });
     }
   }
 
-  deleteDesignation(id: string) {
-    if (!confirm('Delete this designation?')) return;
+  async deleteDesignation(id: string) {
+    if (!await this.alerts.confirm('Delete designation?', 'This action cannot be undone.', 'Delete')) return;
 
     this.service.deleteDesignation(id).subscribe({
-      next: () => this.ngOnInit(),
-      error: (err) => console.error(err),
+      next: () => { this.ngOnInit(); void this.alerts.success('Designation deleted'); },
+      error: (error) => void this.alerts.error('Deletion failed', this.alerts.messageFrom(error, 'Failed to delete designation.')),
     });
   }
 

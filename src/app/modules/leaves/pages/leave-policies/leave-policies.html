@@ -1,0 +1,59 @@
+<section class="leave-page">
+  <div class="leave-page-head"><div><h2>Leave policies</h2><p>Control eligibility, entitlement, accrual, and carry-forward rules.</p></div>@if(can('leave.policy.create')){<button class="leave-btn primary" (click)="create()">Create policy</button>}</div>
+  @if(error){<div class="leave-error">{{error}}</div>}
+  @for(x of items;track x.id){
+    <article class="leave-card leave-policy"><div><div class="leave-page-head"><h2>{{x.name}}</h2>@if(x.isDefault){<span class="leave-status approved">Default</span>}</div><p class="leave-muted">{{x.description||'No policy description.'}}</p><div class="leave-policy__meta"><span class="leave-pill">{{x.rules.length}} leave rules</span><span class="leave-pill">Effective {{x.effectiveFrom|date:'mediumDate'}}</span>@for(e of x.applicableEmploymentTypes;track e){<span class="leave-pill">{{e}}</span>}</div></div>@if(can('leave.policy.update')){<div class="leave-toolbar"><button class="leave-btn" (click)="edit(x)">Edit</button>@if(!x.isDefault){<button class="leave-btn" (click)="makeDefault(x.id)">Make default</button>}</div>}</article>
+  } @empty { <div class="leave-card leave-empty"><b>No policies configured</b>Create a policy or run initial setup.</div> }
+</section>
+@if(editing){
+  <div class="leave-modal-backdrop" (click)="editing=null"><form class="leave-modal leave-policy-dialog" (ngSubmit)="save()" (click)="$event.stopPropagation()">
+    <header class="leave-dialog__header"><div><span class="leave-eyebrow">Policy configuration</span><h2>{{editing.id?'Edit policy':'Create policy'}}</h2><p>Define eligibility, effective dates, and leave entitlements.</p></div><button type="button" class="leave-dialog__close" aria-label="Close dialog" (click)="editing=null">×</button></header>
+    <div class="leave-dialog__body">
+      @if(error){<div class="leave-error">{{error}}</div>}
+      <section class="leave-dialog__section">
+        <div class="leave-dialog__section-head"><span>1</span><div><h3>Policy information</h3><p>Name the policy and choose when it applies.</p></div></div>
+        <div class="leave-form">
+          <div class="leave-field full"><label>Policy name *</label><input [(ngModel)]="editing.name" name="name" placeholder="e.g. Full-time employee policy" required></div>
+          <div class="leave-field full"><label>Description</label><textarea [(ngModel)]="editing.description" name="description" placeholder="Describe who this policy is intended for"></textarea></div>
+          <div class="leave-field"><label>Effective from *</label><input type="date" [(ngModel)]="editing.effectiveFrom" name="from" required></div>
+          <div class="leave-field"><label>Effective to</label><input type="date" [(ngModel)]="editing.effectiveTo" name="to"></div>
+        </div>
+      </section>
+      <section class="leave-dialog__section">
+        <div class="leave-dialog__section-head"><span>2</span><div><h3>Eligibility and status</h3><p>Select employee groups and policy availability.</p></div></div>
+        <div class="leave-option-grid">
+          <label class="leave-option"><span><b>Full-time</b><small>Permanent full-time employees</small></span><input type="checkbox" [checked]="editing.applicableEmploymentTypes?.includes('full-time')" (change)="toggleEmploymentType('full-time',$any($event.target).checked)"></label>
+          <label class="leave-option"><span><b>Contract</b><small>Fixed-term contract employees</small></span><input type="checkbox" [checked]="editing.applicableEmploymentTypes?.includes('contract')" (change)="toggleEmploymentType('contract',$any($event.target).checked)"></label>
+          <label class="leave-option"><span><b>Intern</b><small>Interns and trainees</small></span><input type="checkbox" [checked]="editing.applicableEmploymentTypes?.includes('intern')" (change)="toggleEmploymentType('intern',$any($event.target).checked)"></label>
+          <label class="leave-option"><span><b>Active policy</b><small>Available for employee assignment</small></span><input type="checkbox" [(ngModel)]="editing.isActive" name="active"></label>
+          <label class="leave-option"><span><b>Default policy</b><small>Use when no specific policy is assigned</small></span><input type="checkbox" [(ngModel)]="editing.isDefault" name="default"></label>
+        </div>
+      </section>
+      <section class="leave-dialog__section">
+        <div class="leave-dialog__section-head leave-rule-heading"><span>3</span><div><h3>Entitlement rules</h3><p>Add one rule for each leave type included in this policy.</p></div><button type="button" class="leave-btn" (click)="addRule()">＋ Add rule</button></div>
+    @for(rule of editing.rules;track $index;let i=$index){
+      <article class="leave-rule-card">
+        <div class="leave-page-head"><div><span class="leave-pill">Rule {{i+1}}</span><strong>{{rule.leaveTypeId?'Leave entitlement':'Select a leave type'}}</strong></div><button type="button" class="leave-btn danger" (click)="removeRule(i)">Remove</button></div>
+        <div class="leave-form" style="margin-top:16px">
+          <div class="leave-field full"><label>Leave type *</label><select [(ngModel)]="rule.leaveTypeId" [name]="'ruleType'+i" required>@for(type of leaveTypes;track type.id){<option [ngValue]="type.id">{{type.name}} ({{type.code}})</option>}</select></div>
+          <div class="leave-field"><label>Annual entitlement</label><div class="leave-input-suffix"><input type="number" min="0" step="0.5" [(ngModel)]="rule.annualEntitlement" [name]="'annual'+i"><span>days</span></div></div>
+          <div class="leave-field"><label>Opening balance</label><div class="leave-input-suffix"><input type="number" min="0" step="0.5" [(ngModel)]="rule.openingBalance" [name]="'opening'+i"><span>days</span></div></div>
+          <div class="leave-field"><label>Monthly accrual</label><div class="leave-input-suffix"><input type="number" min="0" step="0.5" [(ngModel)]="rule.monthlyAccrual" [name]="'accrual'+i"><span>days</span></div></div>
+          <div class="leave-field"><label>Maximum carry forward</label><div class="leave-input-suffix"><input type="number" min="0" step="0.5" [(ngModel)]="rule.maximumCarryForward" [name]="'carryMax'+i" [disabled]="!rule.carryForwardAllowed"><span>days</span></div></div>
+          <div class="leave-field"><label>Notice period</label><div class="leave-input-suffix"><input type="number" min="0" [(ngModel)]="rule.noticePeriodDays" [name]="'notice'+i"><span>days</span></div></div>
+          <div class="leave-field"><label>Maximum consecutive</label><div class="leave-input-suffix"><input type="number" min="0.5" step="0.5" [(ngModel)]="rule.maximumConsecutiveDays" [name]="'consecutive'+i"><span>days</span></div></div>
+          <div class="leave-field full"><label>Require attachment after days (blank = never)</label><input type="number" min="0" step="0.5" [(ngModel)]="rule.requiresAttachmentAfterDays" [name]="'attachmentAfter'+i"></div>
+        </div>
+        <div class="leave-option-grid leave-rule-options">
+          <label class="leave-option"><span><b>Carry forward</b><small>Move unused balance forward</small></span><input type="checkbox" [(ngModel)]="rule.carryForwardAllowed" [name]="'carry'+i"></label>
+          <label class="leave-option"><span><b>Negative balance</b><small>Permit use beyond balance</small></span><input type="checkbox" [(ngModel)]="rule.negativeBalanceAllowed" [name]="'negative'+i"></label>
+          <label class="leave-option"><span><b>Exclude weekends</b><small>Do not count weekly offs</small></span><input type="checkbox" [(ngModel)]="rule.excludeWeekends" [name]="'weekends'+i"></label>
+          <label class="leave-option"><span><b>Exclude holidays</b><small>Do not count public holidays</small></span><input type="checkbox" [(ngModel)]="rule.excludeHolidays" [name]="'holidays'+i"></label>
+        </div>
+      </article>
+    } @empty { <div class="leave-rule-empty"><b>No entitlement rules yet</b><p>Add a rule for CL, EL, SL, or another applicable leave type.</p><button type="button" class="leave-btn" (click)="addRule()">＋ Add first rule</button></div> }
+      </section>
+    </div>
+    <footer class="leave-dialog__footer"><button type="button" class="leave-btn" (click)="editing=null">Cancel</button><button class="leave-btn primary" [disabled]="saving">{{saving?'Saving…':'Save policy'}}</button></footer>
+  </form></div>
+}

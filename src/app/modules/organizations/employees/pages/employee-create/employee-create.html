@@ -47,7 +47,7 @@
 								<span aria-hidden="true"></span>
 							</div>
 							<ng-template #profilePreviewState>
-								<img *ngIf="previewUrls['profileImage']; else profilePlaceholder" [src]="previewUrls['profileImage']" alt="Profile Preview" />
+								<img *ngIf="(isEditMode && existingProfileImageUrl) || previewUrls['profileImage']; else profilePlaceholder" [src]="isEditMode && existingProfileImageUrl ? existingProfileImageUrl : previewUrls['profileImage']" alt="Current profile photo" />
 								<ng-template #profilePlaceholder>
 									<span class="profile-placeholder"><span class="icon" aria-hidden="true"></span></span>
 								</ng-template>
@@ -57,6 +57,7 @@
 							<div class="profile-upload-title">Profile Photo</div>
 							<div class="profile-upload-desc">JPG, PNG or GIF. Max size 2MB.</div>
 							<div class="profile-upload-btn" (click)="fileInput.click()">Upload Photo</div>
+							<div *ngIf="isEditMode && replacementPreviewUrl" class="profile-replacement-preview"><img [src]="replacementPreviewUrl" alt="New profile photo preview" /><span>New photo preview — saved only after update</span></div>
 						</div>
 					</div>
 				</div>
@@ -69,7 +70,7 @@
 						<div class="step-content-grid">
 							<ng-container *ngFor="let field of fieldsByStep[step]">
 								<ng-container *ngIf="field.type !== 'file'">
-									<div class="form-group field-spacing" [ngClass]="{'full-row': field.type === 'textarea'}" [ngSwitch]="field.type">
+									<div *ngIf="shouldShowField(field)" class="form-group field-spacing" [ngClass]="{'full-row': field.type === 'textarea'}" [ngSwitch]="field.type">
 										<!-- Text, Email, Number, Tel -->
 										<ng-container *ngSwitchCase="'text'">
 											<label class="custom-label">{{ field.label }} <span *ngIf="field.required" class="required">*</span></label>
@@ -87,45 +88,45 @@
 														<mat-datepicker-toggle matSuffix [for]="pickerDoj"></mat-datepicker-toggle>
 														<mat-datepicker #pickerDoj></mat-datepicker>
 													</mat-form-field>
-													<div class="custom-error" *ngIf="form.get(field.name)?.invalid && (form.get(field.name)?.touched || form.get(field.name)?.dirty)">Required</div>
+													<div class="custom-error" *ngIf="form.get(field.name)?.invalid && (form.get(field.name)?.touched || form.get(field.name)?.dirty)">{{ errorFor(field.name) }}</div>
 												</ng-container>
 												<ng-template #defaultTextField>
 													<input class="custom-input" [type]="field.type || 'text'" [formControlName]="field.name" [placeholder]="field.placeholder || ''" [required]="!!field.required" />
-													<div class="custom-error" *ngIf="form.get(field.name)?.invalid && (form.get(field.name)?.touched || form.get(field.name)?.dirty)">Required</div>
+													<div class="custom-error" *ngIf="form.get(field.name)?.invalid && (form.get(field.name)?.touched || form.get(field.name)?.dirty)">{{ errorFor(field.name) }}</div>
 												</ng-template>
 											</ng-template>
 										</ng-container>
 										<ng-container *ngSwitchCase="'email'">
 											<label class="custom-label">{{ field.label }} <span *ngIf="field.required" class="required">*</span></label>
 											<input class="custom-input" type="email" [formControlName]="field.name" [placeholder]="field.placeholder || ''" [required]="!!field.required" />
-											<div class="custom-error" *ngIf="form.get(field.name)?.invalid && (form.get(field.name)?.touched || form.get(field.name)?.dirty)">Required</div>
+											<div class="custom-error" *ngIf="form.get(field.name)?.invalid && (form.get(field.name)?.touched || form.get(field.name)?.dirty)">{{ errorFor(field.name) }}</div>
 										</ng-container>
 										<ng-container *ngSwitchCase="'number'">
 											<label class="custom-label">{{ field.label }} <span *ngIf="field.required" class="required">*</span></label>
 											<input class="custom-input" type="number" [formControlName]="field.name" [placeholder]="field.placeholder || ''" [required]="!!field.required" />
-											<div class="custom-error" *ngIf="form.get(field.name)?.invalid && (form.get(field.name)?.touched || form.get(field.name)?.dirty)">Required</div>
+											<div class="custom-error" *ngIf="form.get(field.name)?.invalid && (form.get(field.name)?.touched || form.get(field.name)?.dirty)">{{ errorFor(field.name) }}</div>
 										</ng-container>
 										<ng-container *ngSwitchCase="'tel'">
 											<label class="custom-label">{{ field.label }} <span *ngIf="field.required" class="required">*</span></label>
 											<input class="custom-input" type="tel" [formControlName]="field.name" [placeholder]="field.placeholder || ''" [required]="!!field.required" />
-											<div class="custom-error" *ngIf="form.get(field.name)?.invalid && (form.get(field.name)?.touched || form.get(field.name)?.dirty)">Required</div>
+											<div class="custom-error" *ngIf="form.get(field.name)?.invalid && (form.get(field.name)?.touched || form.get(field.name)?.dirty)">{{ errorFor(field.name) }}</div>
 										</ng-container>
 										<!-- Textarea -->
 										<ng-container *ngSwitchCase="'textarea'">
 											<label class="custom-label">{{ field.label }} <span *ngIf="field.required" class="required">*</span></label>
 											<textarea class="custom-textarea" [formControlName]="field.name" [placeholder]="field.placeholder || ''" [required]="!!field.required"></textarea>
-											<div class="custom-error" *ngIf="form.get(field.name)?.invalid && (form.get(field.name)?.touched || form.get(field.name)?.dirty)">Required</div>
+											<div class="custom-error" *ngIf="form.get(field.name)?.invalid && (form.get(field.name)?.touched || form.get(field.name)?.dirty)">{{ errorFor(field.name) }}</div>
 										</ng-container>
 										<!-- Select -->
 										<ng-container *ngSwitchCase="'select'">
 											<label class="custom-label">{{ field.label }} <span *ngIf="field.required" class="required">*</span></label>
 											<select class="custom-select" [formControlName]="field.name" [required]="!!field.required">
-												<option value="" disabled>Select {{ field.label.toLowerCase() }}</option>
+												<option value="">{{ field.required ? 'Select ' + field.label.toLowerCase() : 'None' }}</option>
 												<ng-container *ngFor="let opt of field.options">
 													<option [value]="opt.value">{{ opt.label }}</option>
 												</ng-container>
 											</select>
-											<div class="custom-error" *ngIf="form.get(field.name)?.invalid && (form.get(field.name)?.touched || form.get(field.name)?.dirty)">Required</div>
+											<div class="custom-error" *ngIf="form.get(field.name)?.invalid && (form.get(field.name)?.touched || form.get(field.name)?.dirty)">{{ errorFor(field.name) }}</div>
 										</ng-container>
 									</div>
 								</ng-container>
@@ -133,13 +134,14 @@
 						</div>
 					</div>
 				</div>
+				<div class="custom-error" *ngIf="serverError" role="alert">{{ serverError }}</div>
 
 				<!-- Step Navigation -->
 				<div class="step-actions">
 					<button mat-stroked-button color="primary" type="button" (click)="prevStep()" [disabled]="step === 0">Previous</button>
 					<button mat-flat-button color="primary" type="button" (click)="nextStep()" *ngIf="step < steps.length - 1">Next</button>
-					<button mat-raised-button color="accent" type="submit" *ngIf="step === steps.length - 1">
-						{{ isEditMode ? 'Update Employee' : 'Submit' }}
+					<button mat-raised-button color="accent" type="submit" *ngIf="step === steps.length - 1" [disabled]="submitting">
+						{{ submitting ? 'Saving…' : (isEditMode ? 'Update Employee' : 'Submit') }}
 					</button>
 				</div>
 				<div class="step-indicator">Step {{ step + 1 }} of {{ steps.length }}</div>

@@ -1,169 +1,243 @@
-<div class="register">
-  <section class="register__stage">
-    <aside class="register__showcase">
-      <div class="register__brand">
-        <div class="register__mark">
-          <img src="/images/logo-white.png" alt="Jervix One Logo" class="register__logo" />
-        </div>
-        <div>
-          <strong>Jervix One</strong>
-          <span>Business Operating System</span>
-        </div>
-      </div>
+<div class="auth-page">
+  <div class="auth-page__split">
+    <!-- Left Services Showcase + Frosted Glass Brand Card -->
+    <aside class="auth-page__showcase" aria-label="JervixOne overview">
+      <div class="auth-page__glass-card">
+        <a routerLink="/auth/login" class="auth-page__brand" aria-label="JervixOne">
+          <img
+            src="/images/logo/white-logo.png"
+            alt="JervixOne"
+            class="auth-page__logo"
+          />
+        </a>
 
-      <div class="register__copy">
-        <span class="register__eyebrow">New enterprise workspace</span>
-        <h1>Create the command workspace for your organization.</h1>
-        <p>
-          Register your company, create the first administrator, and prepare the
-          foundation for teams, operations, approvals, and business visibility.
-        </p>
-      </div>
+        <div class="auth-page__hero">
+          <span class="auth-page__welcome">Get started with</span>
+          <h1>Your Unified Business OS.</h1>
+          <p>
+            Set up your organization workspace, configure your administrator
+            account, and bring your teams together in minutes.
+          </p>
+        </div>
 
-      <div class="register__insight" aria-label="Workspace setup overview">
-        <div class="insight__top">
-          <span>Setup</span>
-          <strong>Workspace readiness</strong>
-        </div>
-        <div class="insight__meter">
-          <span></span>
-        </div>
-        <div class="insight__grid">
-          <div>
-            <strong>01</strong>
-            <span>Organization profile</span>
-          </div>
-          <div>
-            <strong>02</strong>
-            <span>Admin account</span>
-          </div>
-          <div>
-            <strong>03</strong>
-            <span>Activation flow</span>
-          </div>
+        <div class="auth-page__showcase-footer">
+          <span>Already have an account?</span>
+          <a routerLink="/auth/login">Log In</a>
         </div>
       </div>
     </aside>
 
-    <main class="register__form-area">
-      <section class="register__card">
-        <div class="register__card-top">
-          <span>Create workspace</span>
-          <strong>Secure setup</strong>
+    <!-- Right Clean White Form Area -->
+    <main class="auth-page__form-side">
+      <div class="auth-page__form-wrap auth-page__form-wrap--wide">
+        <div class="auth-page__mobile-brand">
+          <img
+            src="/images/logo/jervixOne-logo.png"
+            alt="JervixOne"
+            class="auth-page__mobile-logo"
+          />
         </div>
 
-        <div class="register__title">Register organization</div>
-        <div class="register__subtitle">Complete the details below to create your Jervix One workspace.</div>
+        <header class="auth-page__header">
+          <h2>Register</h2>
+          <p>Create your JervixOne organization workspace</p>
+        </header>
 
         @if (successMessage) {
-          <div class="register__alert register__alert--success">{{ successMessage }}</div>
+          <div class="auth-page__alert auth-page__alert--success" role="status">
+            {{ successMessage }}
+          </div>
         }
         @if (errorMessage) {
-          <div class="register__alert register__alert--error">{{ errorMessage }}</div>
+          <div class="auth-page__alert auth-page__alert--error" role="alert">
+            {{ errorMessage }}
+          </div>
         }
 
-        <form class="register__form" [formGroup]="form" (ngSubmit)="onSubmit()" autocomplete="off">
-          <div class="register__field register__field--wide">
-            <label class="register__label" for="orgName">Organization Name</label>
-            <input class="register__input"
-              [class.register__input--error]="hasError('orgName','required') || hasError('orgName','minlength')"
-              id="orgName" type="text" placeholder="Enter organization name"
-              formControlName="orgName" />
+        <form class="auth-page__form auth-page__form--grid" [formGroup]="form" (ngSubmit)="onSubmit()" autocomplete="off" novalidate>
+          <div class="auth-page__field">
+            <label for="orgName">Organization Name</label>
+            <div
+              class="auth-page__input-wrap"
+              [class.auth-page__input-wrap--invalid]="hasError('orgName','required') || hasError('orgName','minlength')"
+            >
+              <input
+                id="orgName"
+                type="text"
+                placeholder="Enter organization name"
+                formControlName="orgName"
+              />
+            </div>
             @if (hasError('orgName', 'required')) {
-              <span class="register__error">Organization name is required</span>
+              <span class="auth-page__field-error">Organization name is required</span>
             }
             @if (hasError('orgName', 'minlength')) {
-              <span class="register__error">Must be at least 2 characters</span>
+              <span class="auth-page__field-error">Must be at least 2 characters</span>
             }
           </div>
 
-          <div class="register__field">
-            <label class="register__label" for="adminName">Admin Full Name</label>
-            <input class="register__input"
-              [class.register__input--error]="hasError('adminName','required') || hasError('adminName','minlength')"
-              id="adminName" type="text" placeholder="Admin full name"
-              formControlName="adminName" />
+          <div class="auth-page__field">
+            <label for="adminName">Admin Full Name</label>
+            <div
+              class="auth-page__input-wrap"
+              [class.auth-page__input-wrap--invalid]="hasError('adminName','required') || hasError('adminName','minlength')"
+            >
+              <input
+                id="adminName"
+                type="text"
+                placeholder="Admin full name"
+                formControlName="adminName"
+              />
+            </div>
             @if (hasError('adminName', 'required')) {
-              <span class="register__error">Admin name is required</span>
+              <span class="auth-page__field-error">Admin name is required</span>
             }
             @if (hasError('adminName', 'minlength')) {
-              <span class="register__error">Must be at least 2 characters</span>
+              <span class="auth-page__field-error">Must be at least 2 characters</span>
             }
           </div>
 
-          <div class="register__field">
-            <label class="register__label" for="adminEmail">Admin Email</label>
-            <input class="register__input"
-              [class.register__input--error]="hasError('adminEmail','required') || hasError('adminEmail','email')"
-              id="adminEmail" type="email" placeholder="admin@company.com"
-              formControlName="adminEmail" />
+          <div class="auth-page__field">
+            <label for="adminEmail">Admin Email</label>
+            <div
+              class="auth-page__input-wrap"
+              [class.auth-page__input-wrap--invalid]="hasError('adminEmail','required') || hasError('adminEmail','email')"
+            >
+              <input
+                id="adminEmail"
+                type="email"
+                placeholder="admin@company.com"
+                formControlName="adminEmail"
+              />
+            </div>
             @if (hasError('adminEmail', 'required')) {
-              <span class="register__error">Email is required</span>
+              <span class="auth-page__field-error">Email is required</span>
             }
             @if (hasError('adminEmail', 'email')) {
-              <span class="register__error">Enter a valid email address</span>
+              <span class="auth-page__field-error">Enter a valid email address</span>
             }
           </div>
 
-          <div class="register__field">
-            <label class="register__label" for="password">Password</label>
-            <div class="register__input-group">
-              <input class="register__input"
-                [class.register__input--error]="hasError('password','required') || hasError('password','minlength')"
-                id="password" [type]="showPassword ? 'text' : 'password'"
-                placeholder="Create password" formControlName="password" />
-              <button type="button" class="register__toggle"
-                (click)="showPassword = !showPassword" tabindex="-1">
-                <svg viewBox="0 0 24 24" fill="none" stroke-width="2"
-                  stroke-linecap="round" stroke-linejoin="round">
-                  <ellipse cx="12" cy="12" rx="10" ry="6" stroke="currentColor"/>
-                  <circle cx="12" cy="12" r="3" stroke="currentColor"/>
-                </svg>
+          <div class="auth-page__field">
+            <label for="adminMobile">Mobile Number</label>
+            <div
+              class="auth-page__input-wrap"
+              [class.auth-page__input-wrap--invalid]="hasError('adminMobile','required') || hasError('adminMobile','invalidMobile')"
+            >
+              <input
+                id="adminMobile"
+                type="tel"
+                placeholder="+91 98765 43210"
+                formControlName="adminMobile"
+                autocomplete="tel"
+              />
+            </div>
+            @if (hasError('adminMobile', 'required')) {
+              <span class="auth-page__field-error">Mobile number is required</span>
+            }
+            @if (hasError('adminMobile', 'invalidMobile')) {
+              <span class="auth-page__field-error">Enter a valid mobile number</span>
+            }
+          </div>
+
+          <div class="auth-page__field">
+            <label for="password">Password</label>
+            <div
+              class="auth-page__input-wrap"
+              [class.auth-page__input-wrap--invalid]="hasError('password','required') || hasError('password','minlength')"
+            >
+              <input
+                id="password"
+                [type]="showPassword ? 'text' : 'password'"
+                placeholder="Create password"
+                formControlName="password"
+              />
+              <button
+                type="button"
+                class="auth-page__toggle"
+                (click)="showPassword = !showPassword"
+                tabindex="-1"
+                [attr.aria-label]="showPassword ? 'Hide password' : 'Show password'"
+              >
+                @if (!showPassword) {
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z" />
+                    <circle cx="12" cy="12" r="3" />
+                  </svg>
+                } @else {
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M9.88 9.88a3 3 0 1 0 4.24 4.24" />
+                    <path d="M10.73 5.08A10.43 10.43 0 0 1 12 5c7 0 10 7 10 7a13.16 13.16 0 0 1-1.67 2.68" />
+                    <path d="M6.61 6.61A13.526 13.526 0 0 0 2 12s3 7 10 7a9.74 9.74 0 0 0 5.39-1.61" />
+                    <line x1="2" y1="2" x2="22" y2="22" />
+                  </svg>
+                }
               </button>
             </div>
             @if (hasError('password', 'required')) {
-              <span class="register__error">Password is required</span>
+              <span class="auth-page__field-error">Password is required</span>
             }
             @if (hasError('password', 'minlength')) {
-              <span class="register__error">Must be at least 8 characters</span>
+              <span class="auth-page__field-error">Must be at least 8 characters</span>
             }
           </div>
 
-          <div class="register__field">
-            <label class="register__label" for="confirmPassword">Confirm Password</label>
-            <div class="register__input-group">
-              <input class="register__input"
-                [class.register__input--error]="f['confirmPassword'].touched && form.hasError('passwordMismatch')"
-                id="confirmPassword" [type]="showConfirmPassword ? 'text' : 'password'"
-                placeholder="Confirm password" formControlName="confirmPassword" />
-              <button type="button" class="register__toggle"
-                (click)="showConfirmPassword = !showConfirmPassword" tabindex="-1">
-                <svg viewBox="0 0 24 24" fill="none" stroke-width="2"
-                  stroke-linecap="round" stroke-linejoin="round">
-                  <ellipse cx="12" cy="12" rx="10" ry="6" stroke="currentColor"/>
-                  <circle cx="12" cy="12" r="3" stroke="currentColor"/>
-                </svg>
+          <div class="auth-page__field">
+            <label for="confirmPassword">Confirm Password</label>
+            <div
+              class="auth-page__input-wrap"
+              [class.auth-page__input-wrap--invalid]="f['confirmPassword'].touched && form.hasError('passwordMismatch')"
+            >
+              <input
+                id="confirmPassword"
+                [type]="showConfirmPassword ? 'text' : 'password'"
+                placeholder="Confirm password"
+                formControlName="confirmPassword"
+              />
+              <button
+                type="button"
+                class="auth-page__toggle"
+                (click)="showConfirmPassword = !showConfirmPassword"
+                tabindex="-1"
+                [attr.aria-label]="showConfirmPassword ? 'Hide confirm password' : 'Show confirm password'"
+              >
+                @if (!showConfirmPassword) {
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z" />
+                    <circle cx="12" cy="12" r="3" />
+                  </svg>
+                } @else {
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M9.88 9.88a3 3 0 1 0 4.24 4.24" />
+                    <path d="M10.73 5.08A10.43 10.43 0 0 1 12 5c7 0 10 7 10 7a13.16 13.16 0 0 1-1.67 2.68" />
+                    <path d="M6.61 6.61A13.526 13.526 0 0 0 2 12s3 7 10 7a9.74 9.74 0 0 0 5.39-1.61" />
+                    <line x1="2" y1="2" x2="22" y2="22" />
+                  </svg>
+                }
               </button>
             </div>
             @if (f['confirmPassword'].touched && form.hasError('passwordMismatch')) {
-              <span class="register__error">Passwords do not match</span>
+              <span class="auth-page__field-error">Passwords do not match</span>
             }
           </div>
 
-          <button class="register__button register__field--wide" type="submit" [disabled]="isLoading">
+          <button class="auth-page__submit auth-page__field--wide" type="submit" [disabled]="isLoading">
             @if (isLoading) {
-              <span class="register__spinner"></span> Creating Account...
+              <span class="auth-page__submit-loading">
+                <span class="auth-page__spinner" aria-hidden="true"></span>
+                Creating Account...
+              </span>
             } @else {
               Create Organization Account
             }
           </button>
         </form>
 
-        <div class="register__footer">
+        <div class="auth-page__bottom-note">
           Already have an account?
-          <a routerLink="/auth/login">Sign in</a>
+          <a routerLink="/auth/login">Log In</a>
         </div>
-      </section>
+      </div>
     </main>
-  </section>
+  </div>
 </div>

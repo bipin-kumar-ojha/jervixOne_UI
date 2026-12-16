@@ -1,0 +1,438 @@
+<main class="billing">
+  <!-- VIEW 1: SUBSCRIPTION OVERVIEW -->
+  @if (currentView() === 'overview') {
+    <header class="billing__header">
+      <div>
+        <p class="billing__eyebrow">Organization settings</p>
+        <h1>Billing &amp; Subscription</h1>
+        <p>Manage your enterprise plan, seat capacity, and subscription lifecycle.</p>
+      </div>
+      <div class="billing__actions">
+        <button class="secondary" type="button" (click)="showPlans()">
+          <j-icon name="layers" [size]="16"></j-icon>
+          Change plan
+        </button>
+        @if (canRenew()) {
+          <button class="primary" type="button" (click)="renewalOpen.set(true)">
+            <j-icon name="receipt" [size]="16"></j-icon>
+            Renew subscription
+          </button>
+        }
+      </div>
+    </header>
+
+    @if (subscriptionService.loading()) {
+      <div class="billing__loading">
+        <i></i>
+        <i></i>
+        <i></i>
+      </div>
+    } @else if (subscriptionService.error()) {
+      <section class="billing__state">
+        <j-icon name="help-circle" [size]="40"></j-icon>
+        <h2>Subscription details unavailable</h2>
+        <p>{{ subscriptionService.error() }}</p>
+        <button class="primary" type="button" (click)="retry()">Try again</button>
+      </section>
+    } @else if (subscriptionService.subscription(); as subscription) {
+      <!-- Current Plan Hero Card -->
+      <section class="billing__plan">
+        <div class="billing__plan-info">
+          <div class="billing__plan-badge-row">
+            <span class="status" [attr.data-status]="subscription.status">
+              {{ subscription.status | titlecase }}
+            </span>
+            @if (subscription.plan.code === 'FOUNDING_PARTNER' || subscription.plan.code === 'PRO') {
+              <span class="badge-vip">⚡ Premium Tier</span>
+            }
+          </div>
+          <h2>{{ subscription.plan.name }}</h2>
+          <p>{{ subscription.plan.description || 'Your active organizational operating plan.' }}</p>
+        </div>
+
+        <div class="billing__price">
+          <strong>{{ subscription.billing.effectivePrice | currency:subscription.billing.currency:'symbol-narrow':'1.0-0' }}</strong>
+          <span>/ {{ subscription.billing.billingCycle }}</span>
+          @if (subscription.promotion) {
+            <small>{{ subscription.promotion.description || 'Promotion applied' }}</small>
+          }
+        </div>
+      </section>
+
+      <!-- Details Summary Grid -->
+      <section class="billing__details">
+        <article>
+          <small>Billing cycle</small>
+          <strong>{{ subscription.billing.billingCycle | titlecase }}</strong>
+        </article>
+        <article>
+          <small>Started</small>
+          <strong>{{ date(subscription.billing.subscriptionStartAt) }}</strong>
+        </article>
+        <article>
+          <small>Expires</small>
+          <strong>{{ date(subscription.billing.subscriptionEndAt) }}</strong>
+        </article>
+        <article>
+          <small>Next renewal</small>
+          <strong>{{ date(subscription.billing.nextRenewalDate) }}</strong>
+          <span [class.on]="subscription.billing.autoRenew">
+            {{ subscription.billing.autoRenew ? 'Auto-renew on' : 'Auto-renew off' }}
+          </span>
+        </article>
+      </section>
+
+      <!-- Capacity Usage Meters -->
+      <section>
+        <div class="billing__section-title">
+          <div>
+            <p class="billing__eyebrow">Capacity &amp; Quotas</p>
+            <h2>Resource Usage</h2>
+          </div>
+        </div>
+        <div class="billing__usage">
+          @for (item of [{label: 'Users', usage: subscription.usage.users, text: 'users', icon: 'user'}, {label: 'Employees', usage: subscription.usage.employees, text: 'employees', icon: 'employees'}]; track item.label) {
+            <article [attr.data-tone]="usageTone(item.usage)">
+              <div class="billing__usage-top">
+                <div class="billing__usage-label">
+                  <span class="billing__usage-icon">
+                    <j-icon [name]="item.icon" [size]="16"></j-icon>
+                  </span>
+                  <h3>{{ item.label }}</h3>
+                </div>
+                <strong>{{ item.usage.current }} / {{ limit(item.usage.limit) }}</strong>
+              </div>
+              <p>
+                @if (item.usage.limit === null) {
+                  Unlimited capacity available
+                } @else {
+                  {{ item.usage.remaining }} {{ item.text }} remaining
+                }
+              </p>
+              <div class="progress">
+                <span [style.width.%]="item.usage.limit === null ? 0 : item.usage.percentage"></span>
+              </div>
+              @if (subscription.plan.code === 'FREE') {
+                <small>Your Free plan allows up to {{ item.usage.limit }} {{ item.text }}. Upgrade to scale further.</small>
+              }
+            </article>
+          }
+        </div>
+      </section>
+
+      <!-- Lower Limits & Features -->
+      <section class="billing__lower">
+        <article>
+          <p class="billing__eyebrow">Plan Limits</p>
+          <h2>Included Capacity</h2>
+          <dl>
+            <div>
+              <dt>Users Allowed</dt>
+              <dd>{{ limit(subscription.limits.users) }}</dd>
+            </div>
+            <div>
+              <dt>Employees Allowed</dt>
+              <dd>{{ limit(subscription.limits.employees) }}</dd>
+            </div>
+            <div>
+              <dt>Cloud Storage</dt>
+              <dd>{{ limit(subscription.limits.storageGB) }}{{ subscription.limits.storageGB === null ? '' : ' GB' }}</dd>
+            </div>
+            <div>
+              <dt>Social Channels</dt>
+              <dd>{{ limit(subscription.limits.socialAccounts) }}</dd>
+            </div>
+          </dl>
+        </article>
+
+        <article>
+          <div class="billing__features-header">
+            <div>
+              <p class="billing__eyebrow">Entitlements</p>
+              <h2>Included Features ({{ subscription.features.length }})</h2>
+            </div>
+            <button class="link-btn" type="button" (click)="showPlans()">Compare all plans →</button>
+          </div>
+          <ul class="features">
+            @for (feature of subscription.features; track feature) {
+              <li>
+                <span class="feat-check">✓</span>
+                <span>{{ cleanModuleName(feature) }}</span>
+              </li>
+            }
+            @if (!subscription.features.length) {
+              <li class="empty-feat">No features currently assigned.</li>
+            }
+          </ul>
+        </article>
+      </section>
+
+      <!-- Upgrade Promo Banner -->
+      <section class="billing__promo-banner">
+        <div class="billing__promo-copy">
+          <span class="badge-vip">Explore Upgrades</span>
+          <h3>Looking for more seats or modules?</h3>
+          <p>Switch to higher tier plans anytime to unlock advanced operations, unlimited staff, and full governance.</p>
+        </div>
+        <button class="primary" type="button" (click)="showPlans()">
+          View available plans
+        </button>
+      </section>
+    } @else {
+      <section class="billing__state">
+        <h2>No active subscription found</h2>
+        <p>Choose an operating plan to start managing your organization on JervixOne.</p>
+        <button class="primary" type="button" (click)="showPlans()">View available plans</button>
+      </section>
+    }
+  }
+
+  <!-- VIEW 2: IN-PLACE PLANS & PRICING (NO POPUP) -->
+  @if (currentView() === 'plans') {
+    <div class="pricing-view">
+      <!-- Back Navigation Header -->
+      <div class="pricing-view__nav">
+        <button class="back-btn" type="button" (click)="showOverview()">
+          <j-icon name="chevron-left" [size]="18"></j-icon>
+          <span>Back to Subscription Details</span>
+        </button>
+      </div>
+
+      <header class="pricing-view__header">
+        <div class="pricing-view__pill">
+          <j-icon name="subscription" [size]="14"></j-icon>
+          <span>Transparent Enterprise Pricing</span>
+        </div>
+        <h1>Choose the Perfect Plan for Your Business</h1>
+        <p>Scale effortlessly with unified tools for people, operations, finance, and team performance.</p>
+      </header>
+
+      <!-- Plans Loading / Error States -->
+      @if (subscriptionService.plansLoading()) {
+        <div class="plans__loading">
+          <div class="plans__loading-card"></div>
+          <div class="plans__loading-card"></div>
+        </div>
+      } @else if (subscriptionService.plansError()) {
+        <div class="plans__error-state">
+          <j-icon name="help-circle" [size]="36"></j-icon>
+          <h3>Unable to load plans</h3>
+          <p>{{ subscriptionService.plansError() }}</p>
+          <button class="secondary" type="button" (click)="retryPlans()">Try again</button>
+        </div>
+      } @else if (!subscriptionService.availablePlans().length) {
+        <div class="plans__error-state">
+          <h3>No public plans currently available</h3>
+          <p>Please check back later or contact customer support.</p>
+          <button class="secondary" type="button" (click)="showOverview()">Return to details</button>
+        </div>
+      } @else {
+        <!-- Creative, Scalable Plans Grid -->
+        <div class="pricing-cards">
+          @for (plan of subscriptionService.availablePlans(); track plan.id || plan.code) {
+            <article
+              class="plan-card"
+              [class.plan-card--current]="plan.isCurrentPlan"
+              [class.plan-card--featured]="!plan.isCurrentPlan && (plan.code === 'FOUNDING_PARTNER' || plan.code === 'PRO' || plan.name.toLowerCase().includes('partner'))"
+            >
+              <!-- Card Top Ribbon / Badge -->
+              <div class="plan-card__badge-slot">
+                @if (plan.isCurrentPlan) {
+                  <span class="badge badge--current">
+                    <j-icon name="check" [size]="12"></j-icon>
+                    Current Plan
+                  </span>
+                } @else if (plan.code === 'FOUNDING_PARTNER' || plan.name.toLowerCase().includes('partner')) {
+                  <span class="badge badge--featured">
+                    <j-icon name="sparkles" [size]="12"></j-icon>
+                    Founding Partner
+                  </span>
+                } @else if (plan.code === 'PRO') {
+                  <span class="badge badge--featured">
+                    <j-icon name="zap" [size]="12"></j-icon>
+                    Most Popular
+                  </span>
+                }
+              </div>
+
+              <!-- Plan Name & Description -->
+              <div class="plan-card__header">
+                <h2 class="plan-card__title">{{ plan.name }}</h2>
+                <p class="plan-card__desc">{{ plan.description || 'Comprehensive business suite for modern teams.' }}</p>
+              </div>
+
+              <!-- Price Display -->
+              <div class="plan-card__price-box">
+                <div class="plan-card__price-amount">
+                  <strong>{{ planPrice(plan) | currency:plan.currency:'symbol-narrow':'1.0-0' }}</strong>
+                  <span class="plan-card__period">/ {{ planCycle(plan) }}</span>
+                </div>
+                <div class="plan-card__billing-note">
+                  @if (planPrice(plan) === 0) {
+                    <span>Free forever · No credit card required</span>
+                  } @else {
+                    <span>Billed monthly · Upgrade or cancel anytime</span>
+                  }
+                </div>
+              </div>
+
+              <!-- Key Capacity Metrics Bar -->
+              <div class="plan-card__metrics">
+                <div class="metric-pill">
+                  <j-icon name="users" [size]="14"></j-icon>
+                  <span>{{ limit(plan.limits.users) }} Users</span>
+                </div>
+                <div class="metric-pill">
+                  <j-icon name="employees" [size]="14"></j-icon>
+                  <span>{{ limit(plan.limits.employees) }} Employees</span>
+                </div>
+                @if (plan.limits.storageGB !== undefined && plan.limits.storageGB !== null) {
+                  <div class="metric-pill">
+                    <j-icon name="layers" [size]="14"></j-icon>
+                    <span>{{ limit(plan.limits.storageGB) }} GB Storage</span>
+                  </div>
+                }
+              </div>
+
+              <!-- CTA Button -->
+              <div class="plan-card__cta">
+                @if (plan.isCurrentPlan) {
+                  <button class="plan-btn plan-btn--active" type="button" disabled>
+                    <span>✓ Current Active Plan</span>
+                  </button>
+                } @else {
+                  <button class="plan-btn plan-btn--upgrade" type="button" (click)="selectPlan(plan)">
+                    <span>Select {{ plan.name }}</span>
+                    <j-icon name="chevron-right" [size]="16"></j-icon>
+                  </button>
+                }
+              </div>
+
+              <!-- Scalable Module Breakdown Section (Engineered for 50+ Modules) -->
+              <div class="plan-card__modules-section">
+                <div class="plan-card__modules-header">
+                  <div class="modules-count-title">
+                    <span class="icon-wrap">
+                      <j-icon name="layers" [size]="14"></j-icon>
+                    </span>
+                    <strong>{{ plan.features.length }} Modules Included</strong>
+                  </div>
+                  <span class="modules-subtitle">Full suite entitlement</span>
+                </div>
+
+                <!-- Category Breakdown Tag Pills -->
+                <div class="plan-card__category-pills">
+                  @for (pill of getCategoryPills(plan.features); track pill.category) {
+                    <span class="cat-pill">
+                      {{ pill.category }}
+                      <small>{{ pill.count }}</small>
+                    </span>
+                  }
+                </div>
+
+                <!-- Key Highlights Preview (Top 4-5 Features) -->
+                <div class="plan-card__highlights">
+                  <p class="highlights-title">Flagship Highlights</p>
+                  <ul class="highlights-list">
+                    @for (feat of getTopHighlights(plan.features); track feat.raw) {
+                      <li>
+                        <span class="check-icon">✓</span>
+                        <span class="feat-name">{{ feat.name }}</span>
+                      </li>
+                    }
+                  </ul>
+                </div>
+
+                <!-- Interactive Collapsible Module Explorer Drawer -->
+                <div class="plan-card__explorer" [class.plan-card__explorer--open]="isPlanExpanded(plan.id || plan.code)">
+                  <button
+                    class="explorer-toggle"
+                    type="button"
+                    (click)="togglePlanExpand(plan.id || plan.code)"
+                    [attr.aria-expanded]="isPlanExpanded(plan.id || plan.code)"
+                  >
+                    <span>{{ isPlanExpanded(plan.id || plan.code) ? 'Hide detailed module breakdown' : 'Explore all ' + plan.features.length + ' modules' }}</span>
+                    <j-icon [name]="isPlanExpanded(plan.id || plan.code) ? 'chevron-up' : 'chevron-down'" [size]="16"></j-icon>
+                  </button>
+
+                  @if (isPlanExpanded(plan.id || plan.code)) {
+                    <div class="explorer-body">
+                      <!-- Quick Filter Search for 50+ Modules -->
+                      @if (plan.features.length > 10) {
+                        <div class="explorer-search">
+                          <input
+                            type="text"
+                            placeholder="Filter {{ plan.features.length }} modules..."
+                            [ngModel]="getPlanSearch(plan.id || plan.code)"
+                            (ngModelChange)="setPlanSearch(plan.id || plan.code, $event)"
+                          />
+                        </div>
+                      }
+
+                      <!-- Categorized Chip Groups -->
+                      <div class="explorer-categories">
+                        @for (section of getGroupedModules(plan.features, getPlanSearch(plan.id || plan.code)); track section.category) {
+                          <div class="explorer-group">
+                            <div class="explorer-group-title">
+                              <j-icon [name]="section.icon" [size]="13"></j-icon>
+                              <span>{{ section.category }}</span>
+                              <span class="group-count">({{ section.modules.length }})</span>
+                            </div>
+
+                            <div class="explorer-chips">
+                              @for (mod of section.modules; track mod.raw) {
+                                <span class="module-chip" [title]="mod.name">
+                                  <j-icon [name]="mod.icon" [size]="12"></j-icon>
+                                  <span>{{ mod.name }}</span>
+                                </span>
+                              }
+                            </div>
+                          </div>
+                        }
+                      </div>
+                    </div>
+                  }
+                </div>
+              </div>
+            </article>
+          }
+        </div>
+      }
+    </div>
+  }
+
+  <!-- Renewal Modal (if activated) -->
+  @if (renewalOpen() && subscriptionService.subscription(); as subscription) {
+    <div class="modal-backdrop" (click)="renewalOpen.set(false)">
+      <section class="modal renew" role="dialog" aria-modal="true" aria-label="Renew subscription" (click)="$event.stopPropagation()">
+        <h2>Renew {{ subscription.plan.name }}</h2>
+        <dl>
+          <div>
+            <dt>Billing cycle</dt>
+            <dd>{{ subscription.billing.billingCycle | titlecase }}</dd>
+          </div>
+          <div>
+            <dt>Effective price</dt>
+            <dd>{{ subscription.billing.effectivePrice | currency:subscription.billing.currency }}</dd>
+          </div>
+          <div>
+            <dt>Current expiry</dt>
+            <dd>{{ date(subscription.billing.subscriptionEndAt) }}</dd>
+          </div>
+          <div>
+            <dt>Next renewal</dt>
+            <dd>{{ date(subscription.billing.nextRenewalDate) }}</dd>
+          </div>
+          <div>
+            <dt>Auto-renew</dt>
+            <dd>{{ subscription.billing.autoRenew ? 'Enabled' : 'Disabled' }}</dd>
+          </div>
+        </dl>
+        <footer>
+          <button class="secondary" (click)="renewalOpen.set(false)">Cancel</button>
+          <button class="primary" (click)="renewalOpen.set(false)">Confirm renewal</button>
+        </footer>
+      </section>
+    </div>
+  }
+</main>

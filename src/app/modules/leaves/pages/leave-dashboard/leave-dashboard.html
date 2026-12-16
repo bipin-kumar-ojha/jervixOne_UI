@@ -1,0 +1,63 @@
+<section class="leave-page">
+  <div class="leave-page-head">
+    <div><h2>{{isSuperAdmin?'Organization leave overview':'Your leave overview'}}</h2><p>{{isSuperAdmin?'Request activity and workforce availability for the current leave year.':'Balances and request activity for the current leave year.'}}</p></div>
+    @if(canApply){<a class="leave-btn primary" routerLink="../apply">Apply for leave</a>}
+  </div>
+  @if(error){<div class="leave-error">{{error}}</div>}
+  @if(loading()){<div class="leave-card leave-empty">Loading your leave workspace…</div>}@else{
+    <div class="leave-grid">
+      <article class="leave-card leave-stat"><span>Pending requests</span><b>{{summary?.pendingRequests||0}}</b><small>Awaiting review</small></article>
+      <article class="leave-card leave-stat"><span>Approved this year</span><b>{{summary?.approvedThisYear||0}}</b><small>Requests approved</small></article>
+      <article class="leave-card leave-stat"><span>Upcoming leave</span><b>{{summary?.upcomingLeave||0}}</b><small>Planned days</small></article>
+      <article class="leave-card leave-stat"><span>Team away today</span><b>{{summary?.employeesOnLeaveToday||0}}</b><small>Employees unavailable</small></article>
+    </div>
+    @if(!isSuperAdmin){
+      <section class="dashboard-balances">
+        <header class="dashboard-balances__head">
+          <div>
+            <span class="dashboard-balances__eyebrow">Your allowance</span>
+            <h2>Leave balances</h2>
+            <p>A clear view of what is available, used, and awaiting approval.</p>
+          </div>
+          @if(canApply){<a class="dashboard-balances__apply" routerLink="../apply"><span>＋</span> Request leave</a>}
+        </header>
+
+        <div class="dashboard-balances__grid">
+          @for(b of balances;track b.id){
+            <article class="dashboard-balance" [style.--balance-accent]="typeColor(b)">
+              <div class="dashboard-balance__top">
+                <span class="dashboard-balance__icon">{{typeInitials(b)}}</span>
+                <div><h3>{{typeName(b)}}</h3><p>{{balanceTotal(b)}} days allowance</p></div>
+                <span class="dashboard-balance__state">Active</span>
+              </div>
+
+              <div class="dashboard-balance__main">
+                <div class="dashboard-balance__ring" [style.--balance-fill]="availablePercent(b) + '%'">
+                  <div><strong>{{b.available}}</strong><span>days left</span></div>
+                </div>
+                <div class="dashboard-balance__copy">
+                  <span>Available now</span>
+                  <strong>{{b.available}} <small>days</small></strong>
+                  <p>{{availablePercent(b)}}% of your allowance remains</p>
+                </div>
+              </div>
+
+              <div class="dashboard-balance__metrics">
+                <div><i class="used"></i><span>Used</span><strong>{{b.used}} <small>days</small></strong></div>
+                <div><i class="pending"></i><span>Pending</span><strong>{{b.pending}} <small>days</small></strong></div>
+              </div>
+            </article>
+          }
+          @empty{<div class="leave-card leave-empty"><b>No balances available</b>Your leave policy may not be assigned yet.</div>}
+        </div>
+      </section>
+    }
+    <article class="leave-card">
+      <div class="leave-page-head"><div><h2>{{isSuperAdmin?'Recent organization requests':'Recent requests'}}</h2><p>{{isSuperAdmin?'Latest leave applications across the organization.':'Your latest leave applications.'}}</p></div><a class="leave-btn" [routerLink]="isSuperAdmin?'../all-requests':'../my-requests'">View all</a></div>
+      <div class="leave-table-wrap"><table class="leave-table"><thead><tr>@if(isSuperAdmin){<th>Employee</th>}<th>Leave</th><th>Dates</th><th>Days</th><th>Status</th></tr></thead><tbody>
+        @for(r of requests;track r.id){<tr>@if(isSuperAdmin){<td><strong>{{r.employee?.name||'Employee'}}</strong><small>{{r.employee?.employeeId}}</small></td>}<td><strong><i class="leave-color" [style.background]="r.leaveType.color"></i>{{r.leaveType.name}}</strong><small>{{r.reason}}</small></td><td>{{r.fromDate|date:'mediumDate'}} – {{r.toDate|date:'mediumDate'}}</td><td>{{r.totalDays}}</td><td><span class="leave-status {{r.status}}">{{r.status}}</span></td></tr>}
+        @empty{<tr><td [attr.colspan]="isSuperAdmin?5:4" class="leave-empty">No leave requests yet.</td></tr>}
+      </tbody></table></div>
+    </article>
+  }
+</section>

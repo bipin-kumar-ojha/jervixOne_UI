@@ -1,0 +1,18 @@
+import { SalaryComponentCalculationType, SalaryComponentCategory, SalaryComponentPercentageBase } from '../../salary-components/models/salary-component.model';
+
+export type SalaryTemplateStatus = 'active' | 'inactive';
+export type SalaryTemplateDrawerMode = 'create' | 'edit' | 'view';
+export interface SalaryTemplateSummary { monthlyFixedEarnings: number; monthlyFixedDeductions: number; monthlyEmployerContributions: number; monthlyGrossEstimate: number; monthlyCTCEstimate: number; annualGrossEstimate: number; annualCTCEstimate: number; }
+export interface SalaryTemplateComponent { componentId: string; name: string; code: string; category: SalaryComponentCategory; calculationType: SalaryComponentCalculationType; isTaxable?: boolean; isRecurring?: boolean; affectsGross?: boolean; affectsNetPay?: boolean; affectsCTC?: boolean; value: number; percentage: number; percentageBase: SalaryComponentPercentageBase; customBaseComponentCodes: string[]; displayOrder: number; isVisibleOnPayslip: boolean; isProratable: boolean; }
+export interface SalaryComponentTemplateOption extends Partial<Omit<SalaryTemplateComponent, 'componentId'>> { id: string; name: string; code: string; category: SalaryComponentCategory; calculationType: SalaryComponentCalculationType; }
+export interface SalaryTemplate { id: string; name: string; code: string; description?: string; status: SalaryTemplateStatus; componentCount?: number; components?: SalaryTemplateComponent[]; summary?: SalaryTemplateSummary; warnings?: string[]; createdBy?: string | null; updatedBy?: string | null; createdAt: string; updatedAt: string; deactivatedBy?: string | null; deactivatedAt?: string | null; deactivationReason?: string | null; }
+export interface SalaryTemplateComponentPayload { componentId: string; value: number; percentage: number; percentageBase: SalaryComponentPercentageBase; customBaseComponentCodes: string[]; displayOrder: number; isVisibleOnPayslip: boolean; isProratable: boolean; }
+export interface SalaryTemplatePayload { name: string; code?: string; description: string; status?: SalaryTemplateStatus; components: SalaryTemplateComponentPayload[]; }
+export interface SalaryTemplateQuery { search?: string; status?: string; page: number; limit: number; sortBy?: string; sortOrder?: 'asc' | 'desc'; }
+export interface Pagination { page: number; limit: number; total: number; totalPages: number; }
+export interface ApiEnvelope<T> { success: boolean; message: string; data: T; pagination?: Pagination; }
+export interface SalaryTemplateListResult { data: SalaryTemplate[]; pagination: Pagination; }
+export interface SalaryTemplateOption { id: string; name: string; code: string; monthlyGrossEstimate: number; monthlyCTCEstimate: number; }
+export const EMPTY_SUMMARY: SalaryTemplateSummary = { monthlyFixedEarnings: 0, monthlyFixedDeductions: 0, monthlyEmployerContributions: 0, monthlyGrossEstimate: 0, monthlyCTCEstimate: 0, annualGrossEstimate: 0, annualCTCEstimate: 0 };
+export const SALARY_TEMPLATE_PERMISSIONS = { view: 'payroll.salary_template.view', create: 'payroll.salary_template.create', update: 'payroll.salary_template.update', status: 'payroll.salary_template.status_update' } as const;
+export function toTemplateComponentPayload(component: SalaryTemplateComponent): SalaryTemplateComponentPayload { return { componentId: component.componentId, value: Number(component.value) || 0, percentage: Number(component.percentage) || 0, percentageBase: component.percentageBase || 'none', customBaseComponentCodes: component.percentageBase === 'custom' ? component.customBaseComponentCodes || [] : [], displayOrder: component.displayOrder, isVisibleOnPayslip: !!component.isVisibleOnPayslip, isProratable: !!component.isProratable }; }

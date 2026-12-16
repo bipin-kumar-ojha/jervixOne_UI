@@ -1,0 +1,183 @@
+<main class="handbook-page">
+  <header class="page-header">
+    <div>
+      <div class="eyebrow">Organization / HR Handbook</div>
+      <h1>HR Handbook</h1>
+      <p>Your trusted guide to company policies, culture and workplace practices.</p>
+    </div>
+    <button class="primary-button" type="button" (click)="openUpload()">
+      <svg viewBox="0 0 24 24"><path d="M12 16V4m-4 4 4-4 4 4M4 16v4h16v-4" /></svg>
+      Upload handbook
+    </button>
+  </header>
+
+  <section class="handbook-hero">
+    <div class="handbook-cover">
+      <div class="cover-mark">J<span>✦</span></div>
+      <div>
+        <small>JERVIX</small>
+        <strong>Employee<br />Handbook</strong>
+        <p>People · Purpose · Progress</p>
+      </div>
+      <b>2026</b>
+    </div>
+
+    <div class="handbook-intro">
+      <span class="published-badge"><i></i> Published</span>
+      <h2>Jervix Employee Handbook 2026</h2>
+      <p>
+        Everything employees need to know about working at Jervix—from our values and
+        workplace expectations to benefits, leave and professional development.
+      </p>
+      <div class="document-meta">
+        <span><svg viewBox="0 0 24 24"><path d="M6 2h9l4 4v16H6Z" /><path d="M14 2v5h5" /></svg>PDF · 4.8 MB</span>
+        <span><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" /><path d="M12 7v5l3 2" /></svg>Updated 18 July 2026</span>
+        <span><svg viewBox="0 0 24 24"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20V3H6.5A2.5 2.5 0 0 0 4 5.5Z" /><path d="M4 5.5v14" /></svg>64 pages</span>
+      </div>
+      <div class="hero-actions">
+        <button class="primary-button" type="button" (click)="togglePreview()">
+          <svg viewBox="0 0 24 24"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12Z" /><circle cx="12" cy="12" r="3" /></svg>
+          Read handbook
+        </button>
+        <button class="secondary-button" type="button">
+          <svg viewBox="0 0 24 24"><path d="M12 3v12m-4-4 4 4 4-4M4 20h16" /></svg>
+          Download PDF
+        </button>
+      </div>
+    </div>
+
+    <div class="reading-progress">
+      <div class="progress-ring"><strong>42%</strong></div>
+      <div><span>Your progress</span><strong>Continue reading</strong><small>Page 27 of 64</small></div>
+    </div>
+  </section>
+
+  <div class="content-grid">
+    <section class="content-card chapters-card">
+      <div class="card-heading">
+        <div><h2>Explore the handbook</h2><p>Jump to a topic or continue where you left off.</p></div>
+        <label class="search-box">
+          <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7" /><path d="m20 20-4-4" /></svg>
+          <input placeholder="Search policies" />
+        </label>
+      </div>
+
+      <div class="chapter-grid">
+        <article class="chapter">
+          <span class="chapter-icon chapter-icon--blue"><svg viewBox="0 0 24 24"><path d="M12 21s8-4 8-10V5l-8-3-8 3v6c0 6 8 10 8 10Z" /><path d="m9 12 2 2 4-4" /></svg></span>
+          <div><small>Chapter 01</small><h3>Welcome to Jervix</h3><p>Our story, mission and core values</p></div>
+          <button type="button" (click)="togglePreview()"><svg viewBox="0 0 24 24"><path d="m9 18 6-6-6-6" /></svg></button>
+        </article>
+        <article class="chapter">
+          <span class="chapter-icon chapter-icon--violet"><svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="4" /><path d="M3 21a6 6 0 0 1 12 0M17 11h4m-2-2v4" /></svg></span>
+          <div><small>Chapter 02</small><h3>Employment Essentials</h3><p>Joining, roles and employee records</p></div>
+          <button type="button" (click)="togglePreview()"><svg viewBox="0 0 24 24"><path d="m9 18 6-6-6-6" /></svg></button>
+        </article>
+        <article class="chapter">
+          <span class="chapter-icon chapter-icon--green"><svg viewBox="0 0 24 24"><path d="M3 12h4l3 8 4-16 3 8h4" /></svg></span>
+          <div><small>Chapter 03</small><h3>Benefits &amp; Wellbeing</h3><p>Insurance, wellness and support</p></div>
+          <button type="button" (click)="togglePreview()"><svg viewBox="0 0 24 24"><path d="m9 18 6-6-6-6" /></svg></button>
+        </article>
+        <article class="chapter">
+          <span class="chapter-icon chapter-icon--orange"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2" /><path d="M16 3v4M8 3v4M3 10h18" /></svg></span>
+          <div><small>Chapter 04</small><h3>Time Off &amp; Leave</h3><p>Holiday, leave and attendance policies</p></div>
+          <button type="button" (click)="togglePreview()"><svg viewBox="0 0 24 24"><path d="m9 18 6-6-6-6" /></svg></button>
+        </article>
+        <article class="chapter">
+          <span class="chapter-icon chapter-icon--pink"><svg viewBox="0 0 24 24"><path d="M4 20h16M6 20V8l6-4 6 4v12M9 12h6M9 16h6" /></svg></span>
+          <div><small>Chapter 05</small><h3>Workplace Conduct</h3><p>Ethics, inclusion and respectful work</p></div>
+          <button type="button" (click)="togglePreview()"><svg viewBox="0 0 24 24"><path d="m9 18 6-6-6-6" /></svg></button>
+        </article>
+        <article class="chapter">
+          <span class="chapter-icon chapter-icon--cyan"><svg viewBox="0 0 24 24"><path d="M4 19V9m6 10V5m6 14v-7m6 7H2" /></svg></span>
+          <div><small>Chapter 06</small><h3>Growth &amp; Performance</h3><p>Feedback, learning and career growth</p></div>
+          <button type="button" (click)="togglePreview()"><svg viewBox="0 0 24 24"><path d="m9 18 6-6-6-6" /></svg></button>
+        </article>
+      </div>
+    </section>
+
+    <aside class="side-column">
+      <section class="content-card admin-card">
+        <div class="card-heading">
+          <div><h2>Handbook management</h2><p>Publishing controls for HR administrators</p></div>
+          <span class="admin-badge">HR Admin</span>
+        </div>
+        <div class="version-row">
+          <span class="file-icon"><svg viewBox="0 0 24 24"><path d="M6 2h9l4 4v16H6Z" /><path d="M14 2v5h5" /></svg></span>
+          <div><strong>Current version</strong><small>Version 3.2 · Published</small></div>
+          <span class="live-dot"></span>
+        </div>
+        <div class="management-stats">
+          <div><strong>186</strong><span>Employees viewed</span></div>
+          <div><strong>78%</strong><span>Acknowledged</span></div>
+        </div>
+        <button class="upload-outline" type="button" (click)="openUpload()">
+          <svg viewBox="0 0 24 24"><path d="M12 16V4m-4 4 4-4 4 4M4 16v4h16v-4" /></svg>
+          Upload new version
+        </button>
+      </section>
+
+      <section class="content-card acknowledgement-card">
+        <span class="ack-icon"><svg viewBox="0 0 24 24"><path d="M12 21s8-4 8-10V5l-8-3-8 3v6c0 6 8 10 8 10Z" /><path d="m9 12 2 2 4-4" /></svg></span>
+        <div><h2>Acknowledgement pending</h2><p>Please read and acknowledge the latest handbook by 31 July 2026.</p></div>
+        <button type="button">Review &amp; acknowledge</button>
+      </section>
+
+      <section class="content-card help-card">
+        <div class="help-icon">?</div>
+        <div><h2>Have a policy question?</h2><p>Our People Operations team is here to help.</p><a href="mailto:people@jervix.com">people&#64;jervix.com</a></div>
+      </section>
+    </aside>
+  </div>
+
+  @if (showUpload) {
+    <div class="modal-backdrop" (click)="closeUpload()">
+      <section class="upload-modal" role="dialog" aria-modal="true" aria-labelledby="upload-title" (click)="$event.stopPropagation()">
+        <header>
+          <div><h2 id="upload-title">Upload HR handbook</h2><p>Publish a new handbook or replace the current version.</p></div>
+          <button type="button" aria-label="Close" (click)="closeUpload()">×</button>
+        </header>
+        <label class="drop-zone">
+          <input type="file" accept=".pdf,.doc,.docx" />
+          <span><svg viewBox="0 0 24 24"><path d="M12 16V4m-4 4 4-4 4 4M4 16v4h16v-4" /></svg></span>
+          <strong>Drop your handbook here</strong>
+          <p>or <b>browse files</b> from your computer</p>
+          <small>PDF or DOCX · Maximum 25 MB</small>
+        </label>
+        <div class="upload-fields">
+          <label><span>Document title</span><input value="Jervix Employee Handbook 2026" /></label>
+          <label><span>Version</span><input value="3.3" /></label>
+          <label class="wide"><span>What changed?</span><textarea rows="3" placeholder="Add a short summary for employees..."></textarea></label>
+        </div>
+        <label class="notify-option"><input type="checkbox" checked /><span><strong>Notify all employees</strong><small>Send an email and in-app notification when published.</small></span></label>
+        <footer>
+          <button class="secondary-button" type="button" (click)="closeUpload()">Cancel</button>
+          <button class="primary-button" type="button" (click)="closeUpload()">Publish handbook</button>
+        </footer>
+      </section>
+    </div>
+  }
+
+  @if (showPreview) {
+    <div class="reader-panel">
+      <header>
+        <div><strong>Jervix Employee Handbook 2026</strong><small>Page 27 of 64</small></div>
+        <div>
+          <button type="button" aria-label="Download"><svg viewBox="0 0 24 24"><path d="M12 3v12m-4-4 4 4 4-4M4 20h16" /></svg></button>
+          <button type="button" aria-label="Close preview" (click)="togglePreview()">×</button>
+        </div>
+      </header>
+      <div class="reader-body">
+        <aside><span>01 Welcome</span><span>02 Employment</span><span>03 Benefits</span><b>04 Time Off &amp; Leave</b><span>05 Conduct</span><span>06 Growth</span></aside>
+        <article>
+          <small>CHAPTER FOUR</small>
+          <h2>Time Off &amp; Leave</h2>
+          <p>We believe meaningful rest helps everyone do their best work. Our leave policies are designed to support your wellbeing and the moments that matter.</p>
+          <h3>Annual leave</h3>
+          <p>Every full-time employee receives paid annual leave each calendar year. Plan leave with your manager early so teams can maintain healthy coverage.</p>
+          <div class="reader-callout"><strong>Plan ahead</strong><span>Submit planned leave requests at least seven working days in advance.</span></div>
+        </article>
+      </div>
+    </div>
+  }
+</main>

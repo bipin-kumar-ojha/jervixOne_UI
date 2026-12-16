@@ -1,0 +1,51 @@
+<main class="kb-page">
+  <header class="page-header">
+    <div><div class="eyebrow">Workspace / Knowledge Base</div><h1>Knowledge Base</h1><p>Find trusted company policies, processes and answers in one place.</p></div>
+    <button class="primary" type="button" (click)="showUpload = true"><svg viewBox="0 0 24 24"><path d="M12 16V4m-4 4 4-4 4 4M4 16v4h16v-4"/></svg>Upload policy</button>
+  </header>
+
+  <section class="search-hero">
+    <span class="search-glow"></span>
+    <div><span>Company knowledge, made simple</span><h2>What can we help you find?</h2><p>Search across policies, guidelines and internal processes.</p></div>
+    <label><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg><input placeholder="Search leave policy, expenses, remote work..." /><kbd>⌘ K</kbd></label>
+    <div class="popular"><span>Popular:</span><button>Leave policy</button><button>Travel</button><button>Benefits</button><button>Security</button></div>
+  </section>
+
+  <section class="stats">
+    <div><strong>48</strong><span>Published policies</span></div><div><strong>8</strong><span>Categories</span></div><div><strong>12</strong><span>Updated this month</span></div><div><strong>96%</strong><span>Employee reach</span></div>
+  </section>
+
+  <div class="content-grid">
+    <section class="main-card">
+      <div class="section-heading"><div><h2>Browse by category</h2><p>Explore policies organized around your work.</p></div><button>View all categories</button></div>
+      <div class="category-grid">
+        <article><span class="icon blue"><svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="4"/><path d="M3 21a6 6 0 0 1 12 0M17 11h4m-2-2v4"/></svg></span><div><h3>People &amp; Employment</h3><p>Leave, attendance and workplace policies</p><small>12 articles</small></div><b>›</b></article>
+        <article><span class="icon violet"><svg viewBox="0 0 24 24"><path d="M12 21s8-4 8-10V5l-8-3-8 3v6c0 6 8 10 8 10Z"/><path d="m9 12 2 2 4-4"/></svg></span><div><h3>Security &amp; Compliance</h3><p>Data, privacy and acceptable-use rules</p><small>8 articles</small></div><b>›</b></article>
+        <article><span class="icon green"><svg viewBox="0 0 24 24"><path d="M3 21h18M6 21V5h12v16M9 9h2m2 0h2"/></svg></span><div><h3>Workplace &amp; Facilities</h3><p>Office access, safety and equipment</p><small>6 articles</small></div><b>›</b></article>
+        <article><span class="icon orange"><svg viewBox="0 0 24 24"><path d="M4 19V9m6 10V5m6 14v-7m6 7H2"/></svg></span><div><h3>Finance &amp; Expenses</h3><p>Claims, travel and reimbursement</p><small>7 articles</small></div><b>›</b></article>
+        <article><span class="icon pink"><svg viewBox="0 0 24 24"><path d="M4 4h16v16H4Z"/><path d="M8 9h8M8 13h5"/></svg></span><div><h3>IT &amp; Technology</h3><p>Software, devices and support processes</p><small>9 articles</small></div><b>›</b></article>
+        <article><span class="icon cyan"><svg viewBox="0 0 24 24"><path d="M4 20h16M6 20V8l6-4 6 4v12M9 12h6"/></svg></span><div><h3>Culture &amp; Conduct</h3><p>Values, ethics and ways of working</p><small>6 articles</small></div><b>›</b></article>
+      </div>
+
+      <div class="section-heading recent-heading"><div><h2>Recently updated</h2><p>Latest changes to company guidance.</p></div></div>
+      <div class="policy-list">
+        <button type="button" (click)="showPolicy = true"><span class="doc-icon">PDF</span><div><strong>Hybrid Work &amp; Remote Working Policy</strong><small>People &amp; Employment · Updated 22 Jul 2026</small></div><em>New</em><b>›</b></button>
+        <button type="button" (click)="showPolicy = true"><span class="doc-icon">PDF</span><div><strong>Business Travel and Expense Guidelines</strong><small>Finance &amp; Expenses · Updated 18 Jul 2026</small></div><b>›</b></button>
+        <button type="button" (click)="showPolicy = true"><span class="doc-icon">DOC</span><div><strong>Information Security Acceptable Use</strong><small>Security &amp; Compliance · Updated 12 Jul 2026</small></div><b>›</b></button>
+      </div>
+    </section>
+
+    <aside>
+      <section class="side-card admin-card"><div class="section-heading"><div><h2>Policy management</h2><p>HR and admin controls</p></div><span>Admin</span></div><div class="admin-stats"><div><strong>5</strong><small>Drafts</small></div><div><strong>3</strong><small>Need review</small></div></div><button class="upload-outline" type="button" (click)="showUpload = true">＋ Upload new policy</button></section>
+      <section class="side-card featured"><span>✦ Featured policy</span><h2>Code of Conduct</h2><p>The standards and values that guide how we work together.</p><button type="button" (click)="showPolicy = true">Read policy →</button></section>
+      <section class="side-card help"><span>?</span><div><h2>Can’t find an answer?</h2><p>Ask People Operations for help.</p><a href="mailto:people@jervix.com">Contact People Ops</a></div></section>
+    </aside>
+  </div>
+
+  @if (showUpload) {
+    <div class="overlay" (click)="showUpload = false"><section class="modal" (click)="$event.stopPropagation()"><header><div><h2>Upload company policy</h2><p>Publish a policy to the employee knowledge base.</p></div><button (click)="showUpload = false">×</button></header><label class="drop"><input type="file" /><span>⇧</span><strong>Drop policy document here</strong><small>PDF, DOCX or XLSX · Up to 25 MB</small></label><div class="form"><label><span>Policy title</span><input placeholder="Enter policy title" /></label><label><span>Category</span><select><option>People &amp; Employment</option><option>Security &amp; Compliance</option><option>Finance &amp; Expenses</option></select></label><label><span>Version</span><input value="1.0" /></label><label><span>Visibility</span><select><option>All employees</option><option>Managers only</option><option>Selected departments</option></select></label><label class="wide"><span>Summary</span><textarea rows="3" placeholder="Describe this policy..."></textarea></label></div><footer><button class="secondary" (click)="showUpload = false">Save draft</button><button class="primary" (click)="showUpload = false">Publish policy</button></footer></section></div>
+  }
+  @if (showPolicy) {
+    <div class="reader"><header><div><strong>Hybrid Work &amp; Remote Working Policy</strong><small>Version 2.4 · Effective July 2026</small></div><div><button>Download</button><button (click)="showPolicy = false">×</button></div></header><article><small>PEOPLE &amp; EMPLOYMENT</small><h1>Hybrid Work &amp;<br />Remote Working Policy</h1><p class="lead">Our hybrid model brings together the flexibility of remote work and the energy of meaningful in-person collaboration.</p><h2>1. Purpose</h2><p>This policy explains how eligible employees can combine office and remote work while supporting team outcomes, collaboration and wellbeing.</p><h2>2. Working arrangements</h2><p>Employees should agree their regular working pattern with their manager and remain available during core collaboration hours.</p><aside><strong>Key principle</strong><span>Flexibility works best when paired with clear communication and shared accountability.</span></aside></article></div>
+  }
+</main>

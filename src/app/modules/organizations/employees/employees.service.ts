@@ -1,85 +1,97 @@
 import { Injectable } from '@angular/core';
-import { Observable, map, of } from 'rxjs';
-import { Employee } from './employee.model';
+import { Observable, map, of, tap } from 'rxjs';
 import { ApiService } from '../../../core/services/api.service';
+import { Employee, EmployeeListQuery, EmployeeListResult, EmployeeStatus } from './employee.model';
 
-@Injectable({
-  providedIn: 'root'
-})
+@Injectable({ providedIn: 'root' })
 export class EmployeesService {
-
   private employeesCache: Employee[] | null = null;
+  private employeeCache = new Map<string, Employee>();
 
   constructor(private api: ApiService) {}
 
   getEmployees(forceRefresh = false): Observable<Employee[]> {
+    if (!forceRefresh && this.employeesCache) return of(this.employeesCache);
+    return this.getEmployeeList().pipe(map((result) => result.employees));
+  }
 
-    // ✅ RETURN CACHE
-    if (!forceRefresh && this.employeesCache) {
-      console.log('Using cached employees');
-      return of(this.employeesCache);
-    }
-
-    // ✅ API CALL
-    return this.api.get<any>('employees').pipe(
-      map(res => {
-        // Map API fields to frontend model
-        const mapped = (res.data || []).map((emp: any) => ({
-          ...emp,
-          officialEmail: emp.officialEmail || emp.email || '',
-          personalEmail: emp.personalEmail || emp.email || '',
-          dateOfJoining: emp.createdAt || '',
-          status: emp.status ? (emp.status.charAt(0).toUpperCase() + emp.status.slice(1)) : 'Active',
-        }));
-        this.employeesCache = mapped;
-        console.log('Fetched employees from API', mapped);
-        return mapped;
-      })
+  getEmployeeList(query: EmployeeListQuery = {}): Observable<EmployeeListResult> {
+    const endpoint = this.endpointWithQuery('employees', query);
+    return this.api.get<any>(endpoint).pipe(
+      map((response) => {
+        const records = Array.isArray(response?.data) ? response.data : [];
+        const employees = records.map((employee: any) => this.normalizeEmployee(employee));
+        if (Object.keys(query).length === 0) this.employeesCache = employees;
+        employees.forEach((employee: Employee) => this.employeeCache.set(employee._id, employee));
+        return { employees, pagination: response?.pagination };
+      }),
     );
   }
 
-  createEmployee(data: any) {
-    this.employeesCache = null; // reset cache
-    return this.api.post('employees', data);
+  createEmployee(data: FormData | Record<string, unknown>): Observable<any> {
+    return this.api.post<any>('employees', data).pipe(
+      tap((response) => {
+        this.invalidateCache();
+        const employee = response?.data?.employee;
+        if (employee?._id) this.employeeCache.set(employee._id, this.normalizeEmployee(employee));
+      }),
+    );
   }
 
-  updateEmployee(id: string, data: any) {
+  updateEmployee(id: string, data: FormData | Record<string, unknown>): Observable<any> {
+    return this.api.patch<any>(`employees/${encodeURIComponent(id)}`, data).pipe(
+      tap((response) => {
+        this.invalidateCache(id);
+        const employee = response?.data?.employee || response?.data;
+        if (employee?._id) this.employeeCache.set(employee._id, this.normalizeEmployee(employee));
+      }),
+    );
+  }
+
+  updateEmployeeStatus(id: string, status: EmployeeStatus, reason?: string): Observable<any> {
+    return this.api.patch<any>(`employees/${encodeURIComponent(id)}/status`, { status, reason: reason || undefined }).pipe(
+      tap(() => this.invalidateCache(id)),
+    );
+  }
+
+  getEmployeeById(id: string): Observable<{ data: Employee; [key: string]: unknown }> {
+    return this.api.get<any>(`employees/${encodeURIComponent(id)}`).pipe(
+      map((response) => {
+        const employee = this.normalizeEmployee(response?.data || {});
+        this.employeeCache.set(id, employee);
+        return { ...response, data: employee };
+      }),
+    );
+  }
+
+  invalidateCache(id?: string): void {
     this.employeesCache = null;
-    return this.api.put(`employees/${id}`, data);
+    if (id) this.employeeCache.delete(id); else this.employeeCache.clear();
   }
 
-  deleteEmployee(id: string) {
-    this.employeesCache = null; // reset cache
-    return this.api.delete(`employees/${id}`);
+  private normalizeEmployee(value: any): Employee {
+    const { salary: _legacySalary, salaryStructure: _legacySalaryStructure, ...safeValue } = value || {};
+    return {
+      ...safeValue,
+      officialEmail: value?.officialEmail || value?.email || '',
+      personalEmail: value?.personalEmail || '',
+      employeeId: value?.employeeId || '',
+      dateOfJoining: value?.dateOfJoining || '',
+      status: String(value?.status || 'active').toLowerCase(),
+      salaryStatus: value?.salaryStatus || 'not_assigned',
+      payrollEligible: value?.payrollEligible === true,
+      certifications: Array.isArray(value?.certifications) ? value.certifications : [],
+      probationPeriod: value?.probationPeriod ?? 0,
+      lastDrawnSalary: value?.lastDrawnSalary ?? 0,
+    } as Employee;
   }
 
-  getEmployeeById(id: string) {
-    return this.api.get<any>(`employees/${id}`).pipe(
-      map(res => {
-        const emp = res.data || {};
-        return {
-          ...res,
-          data: {
-            ...emp,
-            officialEmail: emp.officialEmail || emp.email || '',
-            personalEmail: emp.personalEmail || emp.email || '',
-            certifications: emp.certifications || [],
-            previousCompany: emp.previousCompany || '',
-            previousDesignation: emp.previousDesignation || '',
-            previousDuration: emp.previousDuration || '',
-            lastDrawnSalary: emp.lastDrawnSalary || '',
-            reasonForLeaving: emp.reasonForLeaving || '',
-            emergencyContactName: emp.emergencyContactName || '',
-            emergencyRelationship: emp.emergencyRelationship || '',
-            emergencyPhone: emp.emergencyPhone || '',
-            emergencyAddress: emp.emergencyAddress || '',
-            pfDeclaration: emp.pfDeclaration ?? false,
-            esiForm: emp.esiForm ?? false,
-            professionalTax: emp.professionalTax ?? false,
-            nomineeDetails: emp.nomineeDetails || '',
-          }
-        };
-      })
-    );
+  private endpointWithQuery(endpoint: string, query: EmployeeListQuery): string {
+    const params = new URLSearchParams();
+    Object.entries(query).forEach(([key, value]) => {
+      if (value !== undefined && value !== null && value !== '') params.set(key, String(value));
+    });
+    const suffix = params.toString();
+    return suffix ? `${endpoint}?${suffix}` : endpoint;
   }
 }

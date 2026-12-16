@@ -10,8 +10,9 @@ import {
   Input,
   OnChanges,
   SimpleChanges,
+  OnDestroy,
 } from '@angular/core';
-import { FormBuilder, FormGroup, Validators, FormArray, ReactiveFormsModule } from '@angular/forms';
+import { AbstractControl, FormBuilder, FormGroup, ValidationErrors, Validators, ReactiveFormsModule } from '@angular/forms';
 
 import { CommonModule } from '@angular/common';
 import { EmployeesService } from '../../employees.service';
@@ -28,6 +29,7 @@ import { MatCardModule } from '@angular/material/card';
 import { MatDatepickerModule } from '@angular/material/datepicker';
 import { MatNativeDateModule } from '@angular/material/core';
 import { PermissionService } from '../../../../../core/services/permission.service';
+import { AlertService } from '../../../../../core/services/alert.service';
 
 @Component({
   selector: 'app-employee-create',
@@ -36,7 +38,7 @@ import { PermissionService } from '../../../../../core/services/permission.servi
   templateUrl: './employee-create.html',
   styleUrl: './employee-create.scss',
 })
-export class EmployeeCreate implements OnInit, OnChanges {
+export class EmployeeCreate implements OnInit, OnChanges, OnDestroy {
   @Input() employee: any = null;
   @Input() mode: 'create' | 'edit' = 'create';
   @Output() close = new EventEmitter<void>();
@@ -48,6 +50,22 @@ export class EmployeeCreate implements OnInit, OnChanges {
   private fb = inject(FormBuilder);
   private cdr = inject(ChangeDetectorRef);
   private permissionService = inject(PermissionService);
+  private alerts = inject(AlertService);
+  private previewObjectUrl = '';
+  existingProfileImageUrl = '';
+  replacementPreviewUrl = '';
+  submitting = false;
+  serverError = '';
+  readonly relationshipFields = new Set(['department', 'designation', 'manager', 'workLocationId']);
+  readonly updateAllowlist = new Set([
+    'name','personalEmail','officialEmail','phone','dob','gender','maritalStatus','nationality',
+    'permanentAddress','currentAddress','pan','aadhaar','passport','drivingLicense','uan','employeeId',
+    'department','designation','manager','role','dateOfJoining','employmentType','workLocationId',
+    'probationPeriod','bankName','accountNumber','ifsc','branchName','highestQualification','university',
+    'yearOfPassing','certifications','previousCompany','previousDesignation','previousDuration',
+    'lastDrawnSalary','reasonForLeaving','emergencyContactName','emergencyRelationship','emergencyPhone',
+    'emergencyAddress','pfDeclaration','esiForm','professionalTax','nomineeDetails','profileImage'
+  ]);
 
   step = 0;
   steps = [
@@ -72,11 +90,11 @@ export class EmployeeCreate implements OnInit, OnChanges {
       { type: 'tel', name: 'phone', label: 'Phone Number', placeholder: '+1 (555) 123-4567' },
       { type: 'text', name: 'dob', label: 'Date of Birth', placeholder: 'dd/mm/yyyy', required: true },
       { type: 'select', name: 'gender', label: 'Gender', options: [ { label: 'Male', value: 'male' }, { label: 'Female', value: 'female' }, { label: 'Other', value: 'other' } ], required: true },
-      { type: 'select', name: 'maritalStatus', label: 'Marital Status', options: [ { label: 'Single', value: 'single' }, { label: 'Married', value: 'married' }, { label: 'Divorced', value: 'divorced' }, { label: 'Widowed', value: 'widowed' } ], required: true },
-      { type: 'text', name: 'nationality', label: 'Nationality', placeholder: 'Enter nationality', required: true },
+      { type: 'select', name: 'maritalStatus', label: 'Marital Status', options: [ { label: 'Single', value: 'single' }, { label: 'Married', value: 'married' }, { label: 'Divorced', value: 'divorced' }, { label: 'Widowed', value: 'widowed' } ] },
+      { type: 'text', name: 'nationality', label: 'Nationality', placeholder: 'Enter nationality' },
       { type: 'select', name: 'role', label: 'Role', options: [], required: true },
       { type: 'textarea', name: 'permanentAddress', label: 'Permanent Address', placeholder: 'Enter permanent address', required: true },
-      { type: 'textarea', name: 'currentAddress', label: 'Current Address', placeholder: 'Enter current address', required: true },
+      { type: 'textarea', name: 'currentAddress', label: 'Current Address', placeholder: 'Enter current address' },
       { type: 'text', name: 'pan', label: 'PAN Number', placeholder: 'ABCDE1234F', required: true },
       { type: 'text', name: 'aadhaar', label: 'Aadhaar Number', placeholder: '1234-5678-9012', required: true },
       { type: 'text', name: 'passport', label: 'Passport Number', placeholder: 'P12345678' },
@@ -84,23 +102,22 @@ export class EmployeeCreate implements OnInit, OnChanges {
     ],
     // 1: Employment
     [
-      { type: 'select', name: 'department', label: 'Department', required: true },
-      { type: 'select', name: 'designation', label: 'Designation', required: true },
+      { type: 'select', name: 'department', label: 'Department' },
+      { type: 'select', name: 'designation', label: 'Designation' },
       { type: 'select', name: 'manager', label: 'Reporting Manager' },
       { type: 'text', name: 'dateOfJoining', label: 'Date of Joining', placeholder: 'YYYY-MM-DD', required: true },
       { type: 'select', name: 'employmentType', label: 'Employment Type', options: [ { label: 'Full-time', value: 'full-time' }, { label: 'Contract', value: 'contract' }, { label: 'Intern', value: 'intern' } ], required: true },
       { type: 'number', name: 'probationPeriod', label: 'Probation Period (days)', placeholder: 'Enter Probation Period' },
       { type: 'text', name: 'uan', label: 'UAN (Universal Account Number)', placeholder: 'Enter UAN (if experienced)' },
-      { type: 'text', name: 'employeeId', label: 'Employee ID', placeholder: 'Generated by system' },
+      { type: 'text', name: 'employeeId', label: 'Employee ID', placeholder: 'EMP-001', required: true },
+      { type: 'text', name: 'workLocationId', label: 'Work Location ID', placeholder: 'Optional location ID' },
     ],
     // 2: Bank Details
     [
-      { type: 'number', name: 'salary', label: 'Salary', placeholder: 'Enter Salary' },
       { type: 'text', name: 'bankName', label: 'Bank Name', placeholder: 'Enter Bank Name' },
       { type: 'text', name: 'accountNumber', label: 'Account Number', placeholder: 'Enter Account Number' },
       { type: 'text', name: 'ifsc', label: 'IFSC Code', placeholder: 'Enter IFSC Code' },
       { type: 'text', name: 'branchName', label: 'Branch Name', placeholder: 'Enter Branch Name' },
-      { type: 'text', name: 'salaryStructure', label: 'Salary Structure (CTC breakdown)', placeholder: 'Enter CTC breakdown (optional)' },
     ],
     // 3: Education
     [
@@ -162,10 +179,15 @@ export class EmployeeCreate implements OnInit, OnChanges {
       } else {
         const validators = [];
         if (field.required) validators.push(Validators.required);
+        validators.push(...this.validatorsFor(field.name));
         group[field.name] = ['', validators];
       }
     });
     this.form = this.fb.group(group);
+  }
+
+  ngOnDestroy(): void {
+    this.revokePreviewUrl();
   }
 
   loadDropdownData() {
@@ -183,7 +205,7 @@ export class EmployeeCreate implements OnInit, OnChanges {
     });
     this.service.getEmployees().subscribe({
       next: (data) => {
-        this.managers = (data || []).map((emp: any) => ({ label: emp.name, value: emp._id }));
+        this.managers = (data || []).filter((emp: any) => emp._id !== this.employee?._id).map((emp: any) => ({ label: emp.name, value: emp._id }));
         this.updateFieldOptions('manager', this.managers);
       }
     });
@@ -239,10 +261,12 @@ export class EmployeeCreate implements OnInit, OnChanges {
       profileImage: '',
     });
 
-    if (this.employee.profileImage?.url) {
+    const currentImage = typeof this.employee.profileImage === 'string' ? this.employee.profileImage : this.employee.profileImage?.url;
+    if (currentImage) {
+      this.existingProfileImageUrl = currentImage;
       this.previewUrls = {
         ...this.previewUrls,
-        profileImage: this.employee.profileImage.url,
+        profileImage: currentImage,
       };
     }
 
@@ -270,32 +294,41 @@ export class EmployeeCreate implements OnInit, OnChanges {
     return String(value);
   }
 
-  private buildEmployeePayload(): FormData {
-    const formData = new FormData();
-    const formValue = this.form.value;
+  buildEmployeePayload(): FormData | Record<string, unknown> {
+    const formValue = this.form.getRawValue();
     const fullName = [formValue.name, formValue.lastName]
       .filter((value) => String(value || '').trim())
       .join(' ');
 
-    Object.keys(formValue).forEach(key => {
+    const payload: Record<string, unknown> = {};
+    Object.keys(formValue).forEach((key) => {
       if (key === 'profileImage' || key === 'lastName') return;
-
-      const value = key === 'name' ? fullName : formValue[key];
-      if (value !== undefined && value !== null && value !== '') {
-        formData.append(key, this.formatPayloadValue(value));
-      }
+      if (this.isEditMode && !this.updateAllowlist.has(key)) return;
+      if (this.isEditMode && key === 'role' && !this.permissionService.has('roles.update')) return;
+      let value: unknown = key === 'name' ? fullName : formValue[key];
+      if (key === 'personalEmail' || key === 'officialEmail') value = String(value || '').trim().toLowerCase();
+      if (key === 'employeeId' || key === 'pan' || key === 'ifsc') value = String(value || '').trim().toUpperCase();
+      if (key === 'aadhaar') value = String(value || '').replace(/\D/g, '');
+      if (this.relationshipFields.has(key)) value = value ? String(value) : null;
+      if (value !== undefined && (value !== '' || this.isEditMode)) payload[key] = value;
     });
 
-    Object.keys(this.selectedFiles).forEach(key => {
-      formData.append(key, this.selectedFiles[key]);
-    });
+    const image = this.selectedFiles['profileImage'];
+    if (!image) return payload;
 
+    const formData = new FormData();
+    Object.entries(payload).forEach(([key, value]) => {
+      if (value === undefined) return;
+      formData.append(key, value === null ? '' : this.formatPayloadValue(value));
+    });
+    formData.append('profileImage', image);
     return formData;
   }
 
   onFileChange(event: any, fieldName: string) {
     const file = event.target.files[0];
     if (file) {
+      this.revokePreviewUrl();
       this.selectedFiles[fieldName] = file;
       this.form.get(fieldName)?.markAsDirty();
       this.previewLoading = {
@@ -303,26 +336,11 @@ export class EmployeeCreate implements OnInit, OnChanges {
         [fieldName]: true
       };
       this.cdr.detectChanges();
-      const reader = new FileReader();
-      reader.onload = () => {
-        this.previewUrls = {
-          ...this.previewUrls,
-          [fieldName]: reader.result as string
-        };
-        this.previewLoading = {
-          ...this.previewLoading,
-          [fieldName]: false
-        };
-        this.cdr.detectChanges();
-      };
-      reader.onerror = () => {
-        this.previewLoading = {
-          ...this.previewLoading,
-          [fieldName]: false
-        };
-        this.cdr.detectChanges();
-      };
-      reader.readAsDataURL(file);
+      this.previewObjectUrl = URL.createObjectURL(file);
+      this.replacementPreviewUrl = this.previewObjectUrl;
+      this.previewUrls = { ...this.previewUrls, [fieldName]: this.previewObjectUrl };
+      this.previewLoading = { ...this.previewLoading, [fieldName]: false };
+      this.cdr.detectChanges();
     }
   }
 
@@ -334,24 +352,107 @@ export class EmployeeCreate implements OnInit, OnChanges {
     if (this.step < this.steps.length - 1) this.step++;
   }
 
-  submit() {
+  async submit() {
     const requiredPermission = this.isEditMode ? 'employee.update' : 'employee.create';
     if (!this.permissionService.has(requiredPermission)) return;
 
-    if (this.form.invalid) return;
+    this.serverError = '';
+    if (this.form.invalid) { this.form.markAllAsTouched(); return; }
+    if (this.isEditMode && this.form.value.manager === this.employee._id) {
+      this.form.get('manager')?.setErrors({ selfManager: true });
+      return;
+    }
+    const emailChanged = this.isEditMode && String(this.form.value.officialEmail || '').trim().toLowerCase() !== String(this.employee.officialEmail || '').trim().toLowerCase();
+    if (emailChanged && !await this.alerts.confirm('Change login email?', 'The employee login email will also change. No new password will be generated.', 'Update email')) return;
     const formData = this.buildEmployeePayload();
+    this.submitting = true;
     const request$ = this.isEditMode
       ? this.service.updateEmployee(this.employee._id, formData)
       : this.service.createEmployee(formData);
 
     request$.subscribe({
-      next: () => {
+      next: (response: any) => {
+        this.submitting = false;
+        const emailStatus = response?.data?.account?.emailStatus;
+        const sheetStatus = response?.data?.account?.sheetStatus;
+        if (emailStatus && !['sent','success'].includes(String(emailStatus).toLowerCase())) void this.alerts.warning('Employee created', 'The welcome email could not be sent.');
+        if (sheetStatus && !['stored','success'].includes(String(sheetStatus).toLowerCase())) void this.alerts.warning('Employee created', 'Google Sheets credential storage failed.');
+        this.revokePreviewUrl();
         this.created.emit();
         this.close.emit();
       },
-      error: () => {
-        // handle error
+      error: (error: any) => {
+        this.submitting = false;
+        this.serverError = this.alerts.messageFrom(error, 'Unable to save employee.');
+        this.mapServerFieldErrors(error);
+        if (this.isEditMode && this.existingProfileImageUrl) {
+          this.revokePreviewUrl();
+          this.previewUrls = { ...this.previewUrls, profileImage: this.existingProfileImageUrl };
+        }
       }
     });
+  }
+
+  shouldShowField(field: FormField): boolean {
+    return field.name !== 'role' || !this.isEditMode || (this.permissionService.has('employee.update') && this.permissionService.has('roles.update'));
+  }
+
+  errorFor(name: string): string {
+    const control = this.form.get(name);
+    if (!control?.errors) return '';
+    if (control.errors['server']) return control.errors['server'];
+    if (control.errors['selfManager']) return 'An employee cannot be their own manager.';
+    if (control.errors['required']) return 'This field is required.';
+    if (control.errors['email']) return 'Enter a valid email address.';
+    if (control.errors['pattern']) return `Enter a valid ${name === 'pan' ? 'PAN' : name === 'aadhaar' ? 'Aadhaar number' : name === 'ifsc' ? 'IFSC code' : 'phone number'}.`;
+    if (control.errors['min']) return 'Value must be zero or greater.';
+    if (control.errors['minYear'] || control.errors['maxYear']) return 'Year must be between 1900 and 2200.';
+    return 'Enter a valid value.';
+  }
+
+  private validatorsFor(name: string) {
+    const phone = /^\+?[0-9][0-9\s()-]{7,19}$/;
+    const validators: any[] = [];
+    if (name === 'personalEmail' || name === 'officialEmail') validators.push(Validators.email);
+    if (name === 'pan') validators.push(Validators.pattern(/^[A-Za-z]{5}[0-9]{4}[A-Za-z]$/));
+    if (name === 'aadhaar') validators.push((control: AbstractControl): ValidationErrors | null => !control.value || /^\d{12}$/.test(String(control.value).replace(/\D/g,'')) ? null : { pattern: true });
+    if (name === 'ifsc') validators.push(Validators.pattern(/^[A-Za-z]{4}0[A-Za-z0-9]{6}$/));
+    if (name === 'phone' || name === 'emergencyPhone') validators.push(Validators.pattern(phone));
+    if (name === 'probationPeriod' || name === 'lastDrawnSalary') validators.push(Validators.min(0));
+    if (name === 'yearOfPassing') validators.push(Validators.min(1900), Validators.max(2200));
+    if (name === 'dob' || name === 'dateOfJoining') validators.push((control: AbstractControl): ValidationErrors | null => !control.value || !Number.isNaN(new Date(control.value).getTime()) ? null : { date: true });
+    if (name === 'gender') validators.push(this.allowedValue(['male','female','other']));
+    if (name === 'maritalStatus') validators.push(this.allowedValue(['single','married','divorced','widowed']));
+    if (name === 'employmentType') validators.push(this.allowedValue(['full-time','part-time','contract','intern']));
+    return validators;
+  }
+
+  private allowedValue(values: string[]) {
+    return (control: AbstractControl): ValidationErrors | null => !control.value || values.includes(control.value) ? null : { option: true };
+  }
+
+  private mapServerFieldErrors(error: any): void {
+    const details = error?.error?.errors || error?.error?.fieldErrors || {};
+    if (Array.isArray(details)) {
+      details.forEach((item: any) => item?.field && this.form.get(item.field)?.setErrors({ server: item.message || 'Invalid value.' }));
+    } else {
+      Object.entries(details).forEach(([field, message]) => this.form.get(field)?.setErrors({ server: String(message) }));
+    }
+    const message = String(error?.error?.message || '').toLowerCase();
+    const inferredField = message.includes('official email') || message.includes('user email') ? 'officialEmail'
+      : message.includes('employeeid') || message.includes('employee id') ? 'employeeId'
+      : message.includes('manager') ? 'manager'
+      : message.includes('department') ? 'department'
+      : message.includes('designation') ? 'designation'
+      : message.includes('role') ? 'role' : '';
+    if (inferredField && !this.form.get(inferredField)?.errors?.['server']) {
+      this.form.get(inferredField)?.setErrors({ server: error?.error?.message || 'Invalid value.' });
+    }
+  }
+
+  private revokePreviewUrl(): void {
+    if (this.previewObjectUrl) URL.revokeObjectURL(this.previewObjectUrl);
+    this.previewObjectUrl = '';
+    this.replacementPreviewUrl = '';
   }
 }

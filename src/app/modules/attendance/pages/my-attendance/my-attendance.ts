@@ -7,15 +7,17 @@ import { finalize } from 'rxjs';
 import { Observable } from 'rxjs';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { AuthService } from '../../../../core/services/auth.service';
+import { AlertService } from '../../../../core/services/alert.service';
 import { PermissionService } from '../../../../core/services/permission.service';
-import { AttendanceActionResult, AttendanceCorrectionRequest, AttendanceHistory, AttendanceSettings, MonthlyAttendanceDay, MonthlyAttendanceSummary, MyAttendance, WorkMode } from '../../models/attendance.model';
+import { AttendanceActionResult, AttendanceCorrectionRequest, AttendanceHistory, AttendanceSettings, MonthlyAttendanceDay, MonthlyAttendanceSummary, MyAttendance, Weekday, WorkMode } from '../../models/attendance.model';
 import { AttendanceService } from '../../services/attendance.service';
 
-@Component({ selector: 'app-my-attendance', standalone: true, imports: [CommonModule, ReactiveFormsModule, RouterModule], templateUrl: './my-attendance.html', styleUrl: './my-attendance.scss' })
+@Component({ selector: 'app-my-attendance', standalone: true, imports: [CommonModule, ReactiveFormsModule, RouterModule], templateUrl: './my-attendance.html', styleUrls: ['./my-attendance.scss', './my-attendance-links.scss', './my-attendance-calendar.scss', '../../attendance-responsive.scss'] })
 export class MyAttendancePage implements OnInit, OnDestroy {
   private service = inject(AttendanceService);
   private permissions = inject(PermissionService);
   private auth = inject(AuthService);
+  private alerts = inject(AlertService);
   private fb = inject(FormBuilder);
   private destroyRef = inject(DestroyRef);
   readonly now = signal(new Date());
@@ -30,7 +32,7 @@ export class MyAttendancePage implements OnInit, OnDestroy {
   readonly dialog = signal<'checkin' | 'checkout' | null>(null);
   readonly toast = signal<{ type: 'success' | 'error'; message: string } | null>(null);
   readonly month = signal(this.localMonth(new Date()));
-  readonly workModes: WorkMode[] = ['Office', 'Work From Home', 'Remote', 'Client Location'];
+  readonly workModes: WorkMode[] = ['Office', 'Work From Home', 'Hybrid', 'Field'];
   readonly checkInForm = this.fb.nonNullable.group({ workMode: 'Office' as WorkMode, note: '' });
   readonly checkOutForm = this.fb.nonNullable.group({ note: ['', Validators.maxLength(300)] });
   readonly monthlySummary = computed(() => {
@@ -55,9 +57,13 @@ export class MyAttendancePage implements OnInit, OnDestroy {
   });
   readonly greeting = computed(() => this.now().getHours() < 12 ? 'Good morning' : this.now().getHours() < 17 ? 'Good afternoon' : 'Good evening');
   readonly calendarCells = computed(() => {
-    const items = this.calendar(); if (!items.length) return [];
-    const leading = new Date(`${items[0].date}T12:00:00`).getDay();
-    return [...Array.from({ length: leading }, () => null), ...items];
+    const [year, month] = this.month().split('-').map(Number); if (!year || !month) return [];
+    const firstDay = new Date(year, month - 1, 1); const daysInMonth = new Date(year, month, 0).getDate();
+    const attendanceByDate = new Map(this.calendar().map((item) => [this.dateKey(item.date), item]));
+    const weekendDays = new Set(this.settings()?.weekendDays || []); const today = this.localDate(this.now());
+    const cells: Array<(MonthlyAttendanceDay & { isToday: boolean }) | null> = Array.from({ length: firstDay.getDay() }, () => null);
+    for (let day = 1; day <= daysInMonth; day++) { const date = `${year}-${String(month).padStart(2, '0')}-${String(day).padStart(2, '0')}`; const record = attendanceByDate.get(date); const weekday = this.weekdayName(new Date(year, month - 1, day)); const status = record?.status || (weekendDays.has(weekday) ? 'Weekend' : ''); cells.push({ date, status, holiday: record?.holiday || null, isToday: date === today }); }
+    while (cells.length % 7) cells.push(null); return cells;
   });
   private intervalId: ReturnType<typeof setInterval> | null = null;
   private toastId: ReturnType<typeof setTimeout> | null = null;
@@ -70,8 +76,9 @@ export class MyAttendancePage implements OnInit, OnDestroy {
     this.service.getAttendanceSettings().pipe(takeUntilDestroyed(this.destroyRef)).subscribe((settings) => this.settings.set(settings));
     this.intervalId = setInterval(() => this.now.set(new Date(Date.now() + this.serverOffsetMs)), 1000);
     this.service.attendanceChanged$.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(() => { this.loadAttendance(); this.loadHistory(); this.loadCorrections(); });
+    document.addEventListener('visibilitychange', this.onVisibilityChange);
   }
-  ngOnDestroy(): void { if (this.intervalId) clearInterval(this.intervalId); if (this.toastId) clearTimeout(this.toastId); }
+  ngOnDestroy(): void { if (this.intervalId) clearInterval(this.intervalId); if (this.toastId) clearTimeout(this.toastId); document.removeEventListener('visibilitychange', this.onVisibilityChange); }
   can(permission: string): boolean { return this.permissions.has(permission); }
 
   loadAttendance(): void {
@@ -99,6 +106,7 @@ export class MyAttendancePage implements OnInit, OnDestroy {
 
   confirmCheckIn(): void {
     if (!this.can('attendance.checkin')) return;
+    if(this.checkInForm.invalid){this.checkInForm.markAllAsTouched();void this.alerts.error('Check-in could not be submitted','Please correct the highlighted values.');return;}
     this.runAction(this.service.checkIn(this.checkInForm.getRawValue()));
   }
   startBreak(): void {
@@ -111,11 +119,12 @@ export class MyAttendancePage implements OnInit, OnDestroy {
   }
   confirmCheckOut(): void {
     if (!this.can('attendance.checkout')) return;
+    if(this.checkOutForm.invalid){this.checkOutForm.markAllAsTouched();void this.alerts.error('Check-out could not be submitted','Please correct the highlighted values.');return;}
     this.runAction(this.service.checkOut(this.checkOutForm.getRawValue()));
   }
-  formatMinutes(value: number): string { return `${Math.floor(value / 60)}h ${value % 60}m`; }
-  statusCode(status: string): string { return ({ Present: 'P', Late: 'P', Absent: 'A', 'On Leave': 'L', 'Half Day': 'HD', 'Weekly Off': 'WO', Holiday: 'H' } as Record<string, string>)[status] || 'P'; }
-  stateLabel(state: MyAttendance['state']): string { return ({ 'not-checked-in': 'Not checked in', working: 'Working', 'on-break': 'On break', 'checked-out': 'Checked out' })[state]; }
+  formatMinutes(value: number): string { const minutes = Math.max(0, Math.round(value || 0)); return minutes < 60 ? `${minutes}m` : `${Math.floor(minutes / 60)}h${minutes % 60 ? ` ${minutes % 60}m` : ''}`; }
+  statusCode(status: string): string { return ({ Present: 'P', Late: 'P', Absent: 'A', Leave: 'L', 'On Leave': 'L', 'Half Day': 'HD', Weekend: 'WO', 'Weekly Off': 'WO', Holiday: 'H', 'Short Hours': 'SH', Incomplete: 'I' } as Record<string, string>)[status] || ''; }
+  stateLabel(state: MyAttendance['state']): string { return ({ not_checked_in: 'Not checked in', checked_in: 'Checked in', on_break: 'On break', checked_out: 'Checked out' } as Record<string, string>)[state] || String(state).replaceAll('_', ' '); }
   pendingFor(item: AttendanceHistory): AttendanceCorrectionRequest | null {
     return item.pendingCorrection || this.pendingCorrections().find((request) => this.dateKey(request.attendanceDate) === this.dateKey(item.date)) || null;
   }
@@ -128,10 +137,14 @@ export class MyAttendancePage implements OnInit, OnDestroy {
     });
   }
   private notify(type: 'success' | 'error', message: string): void {
-    if (this.toastId) clearTimeout(this.toastId); this.toast.set({ type, message }); this.toastId = setTimeout(() => this.toast.set(null), 3600);
+    if (type === 'success') void this.alerts.success('Attendance updated', message);
+    else void this.alerts.error('Attendance action failed', message);
   }
   private syncServerTime(value: MyAttendance): void { const serverTime = new Date(value.serverCurrentTime).getTime(); if (Number.isFinite(serverTime)) { this.serverOffsetMs = serverTime - Date.now(); this.now.set(new Date(serverTime)); } }
   private errorMessage(error: HttpErrorResponse, fallback: string): string { return typeof error.error?.message === 'string' ? error.error.message : fallback; }
   private dateKey(value: string): string { return value ? value.slice(0, 10) : ''; }
+  private onVisibilityChange = (): void => { if (document.visibilityState === 'visible') this.loadAttendance(); };
   private localMonth(date: Date): string { const offset = date.getTimezoneOffset(); return new Date(date.getTime() - offset * 60000).toISOString().slice(0, 7); }
+  private localDate(date: Date): string { const offset = date.getTimezoneOffset(); return new Date(date.getTime() - offset * 60000).toISOString().slice(0, 10); }
+  private weekdayName(date: Date): Weekday { return (['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'] as Weekday[])[date.getDay()]; }
 }

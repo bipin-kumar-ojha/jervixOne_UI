@@ -47,7 +47,7 @@ describe('AttendanceService', () => {
 
   it('does not add identity or timestamp fields to check-in', () => {
     service.checkIn({ workMode: 'Office', note: 'Starting work' }).subscribe();
-    const request = http.expectOne(`${environment.apiBaseUrl}/attendance/my/check-in`);
+    const request = http.expectOne(`${environment.apiBaseUrl}/attendance/check-in`);
     expect(request.request.method).toBe('POST');
     expect(request.request.body).toEqual({ workMode: 'Office', note: 'Starting work' });
     expect(request.request.body['timestamp']).toBeUndefined();
@@ -58,7 +58,7 @@ describe('AttendanceService', () => {
 
   it('sends an empty body when ending a break', () => {
     service.endBreak().subscribe();
-    const request = http.expectOne(`${environment.apiBaseUrl}/attendance/my/breaks/end`);
+    const request = http.expectOne(`${environment.apiBaseUrl}/attendance/break/end`);
     expect(request.request.body).toEqual({});
     request.flush({ success: true, data: { state: 'working', status: 'Present' } });
   });
@@ -69,6 +69,46 @@ describe('AttendanceService', () => {
     expect(request.request.params.get('month')).toBe('2026-07');
     expect(request.request.params.get('limit')).toBe('31');
     request.flush({ success: true, data: { history: [], calendar: [], summary: {} } });
+  });
+
+  it('uses the new today endpoint and centrally normalizes legacy fields', () => {
+    service.getTodayAttendance().subscribe((record) => {
+      expect(record.state).toBe('checked_in');
+      expect(record.checkOutAt).toBe('2026-07-22T17:00:00.000Z');
+      expect(record.source).toBe('portal');
+      expect(record.channel).toBe('web');
+    });
+    const request = http.expectOne(`${environment.apiBaseUrl}/attendance/today`);
+    request.flush({ success: true, data: { state: 'working', checkoutAt: '2026-07-22T17:00:00.000Z', source: 'web' } });
+  });
+
+  it('never sends organizationId when creating manual attendance', () => {
+    service.createManualAttendance({ employeeId: 'employee-1', attendanceDate: '2026-07-22', status: 'Present', manualUpdateReason: 'Device outage' }).subscribe();
+    const request = http.expectOne(`${environment.apiBaseUrl}/attendance/manual`);
+    expect(request.request.body.organizationId).toBeUndefined();
+    expect(request.request.body.employeeId).toBe('employee-1');
+    request.flush({ success: true, data: { _id: 'attendance-1' } });
+  });
+
+  it('normalizes compatibility attendance setting fields', () => {
+    service.getAttendanceSettings().subscribe((settings) => {
+      expect(settings.graceMinutes).toBe(12);
+      expect(settings.fullDayMinutes).toBe(480);
+      expect(settings.halfDayMinutes).toBe(240);
+      expect(settings.weekendDays).toEqual(['Saturday', 'Sunday']);
+    });
+    const request = http.expectOne(`${environment.apiBaseUrl}/attendance/settings`);
+    request.flush({ success: true, data: { gracePeriodMinutes: 12, fullDayRequiredMinutes: 480, halfDayMinimumMinutes: 240, weeklyOffs: ['Saturday', 'Sunday'] } });
+  });
+
+  it('sends only canonical changed settings without organization identity', () => {
+    service.updateAttendanceSettings({ officeStartTime: '10:00', graceMinutes: 15 }).subscribe();
+    const request = http.expectOne(`${environment.apiBaseUrl}/attendance/settings`);
+    expect(request.request.method).toBe('PATCH');
+    expect(request.request.body).toEqual({ officeStartTime: '10:00', graceMinutes: 15 });
+    expect(request.request.body.organizationId).toBeUndefined();
+    expect(request.request.body.gracePeriodMinutes).toBeUndefined();
+    request.flush({ success: true, message: 'Settings updated', data: { officeStartTime: '10:00', graceMinutes: 15 } });
   });
 
   it('requests attendance exports as a Blob response', () => {

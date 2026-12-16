@@ -118,8 +118,15 @@
 	<p class="task-assignments__form-error" *ngIf="taskLoadError">{{ taskLoadError }}</p>
 
 	<div class="task-assignments__list">
-		<p class="task-assignments__card-meta-item" *ngIf="isLoadingTasks">Loading task assignments...</p>
-		<p class="task-assignments__card-meta-item" *ngIf="!isLoadingTasks && !taskLoadError && !tasks.length">No task assignments found.</p>
+		<div class="task-assignments__empty-state" *ngIf="isLoadingTasks">
+			<span class="task-assignments__empty-spinner" aria-hidden="true"></span>
+			<p>Loading task assignments...</p>
+		</div>
+		<div class="task-assignments__empty-state" *ngIf="!isLoadingTasks && !taskLoadError && !tasks.length">
+			<div class="task-assignments__empty-icon" aria-hidden="true"><span></span></div>
+			<strong>No task assignments found</strong>
+			<p>New task assignments will appear here.</p>
+		</div>
 		<div class="task-assignments__card" *ngFor="let task of tasks">
 			<div class="task-assignments__card-main">
 				<div class="task-assignments__card-header">

@@ -7,6 +7,7 @@ import { RouterModule } from '@angular/router';
 import { debounceTime, finalize } from 'rxjs';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { PermissionService } from '../../../../core/services/permission.service';
+import { AlertService } from '../../../../core/services/alert.service';
 import { DepartmentsService } from '../../../organizations/departments/departments.service';
 import { TeamsService } from '../../../organizations/teams/teams.service';
 import { AttendanceCorrectionRequest, AttendanceFilter, AttendanceRecord, AttendanceSummary } from '../../models/attendance.model';
@@ -17,13 +18,14 @@ import { AttendanceService } from '../../services/attendance.service';
   standalone: true,
   imports: [CommonModule, ReactiveFormsModule, RouterModule],
   templateUrl: './attendance-overview.html',
-  styleUrls: ['./attendance-overview.scss', './attendance-edit.scss'],
+  styleUrls: ['./attendance-overview.scss', './attendance-edit.scss', './attendance-details.scss', './attendance-overview-layout.scss', '../../attendance-responsive.scss'],
 })
 export class AttendanceOverview implements OnInit {
   private service = inject(AttendanceService);
   private departmentsService = inject(DepartmentsService);
   private teamsService = inject(TeamsService);
   private permissionService = inject(PermissionService);
+  private alerts = inject(AlertService);
   private fb = inject(FormBuilder);
   private destroyRef = inject(DestroyRef);
 
@@ -104,22 +106,24 @@ export class AttendanceOverview implements OnInit {
   openDetails(record: AttendanceRecord): void {
     this.service.getAttendanceById(record.id).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({ next: (detail) => this.selectedRecord.set(detail), error: (error: HttpErrorResponse) => this.error.set(this.errorMessage(error, 'Attendance details could not be loaded.')) });
   }
+  async approve(record: AttendanceRecord): Promise<void> { if(!this.can('attendance.approve'))return;const confirmed=await this.alerts.confirm('Approve attendance?',`Approve attendance for ${record.employeeName}?`,'Approve');if(!confirmed)return;this.service.approveAttendance(record.id).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({next:result=>{void this.alerts.success('Attendance approved',result.message);this.loadData()},error:(error:HttpErrorResponse)=>void this.alerts.error('Approval failed',this.errorMessage(error,'Attendance approval failed.'))}); }
+  async reject(record: AttendanceRecord): Promise<void> { if(!this.can('attendance.reject'))return;const reason=await this.alerts.prompt('Reject attendance',`Reason for rejecting ${record.employeeName}'s attendance:`);if(!reason)return;this.service.rejectAttendance(record.id,reason).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({next:result=>{void this.alerts.success('Attendance rejected',result.message);this.loadData()},error:(error:HttpErrorResponse)=>void this.alerts.error('Rejection failed',this.errorMessage(error,'Attendance rejection failed.'))}); }
   closeDetails(): void { this.selectedRecord.set(null); }
   openEdit(record: AttendanceRecord): void {
     this.editRecord.set(record); this.editForm.reset({ checkInAt: this.toLocalDateTime(record.checkIn), checkOutAt: this.toLocalDateTime(record.checkOut), workMode: record.workMode, notes: record.notes, totalBreakMinutes: record.breakMinutes, manualUpdateReason: '' });
   }
   closeEdit(): void { if (!this.editSaving()) this.editRecord.set(null); }
   saveEdit(): void {
-    if (!this.can('attendance.edit') || this.editSaving()) return;
+    if (!this.can('attendance.manual.update') || this.editSaving()) return;
     const record = this.editRecord(); if (!record || this.editForm.invalid) { this.editForm.markAllAsTouched(); return; }
     const value = this.editForm.getRawValue(); this.editSaving.set(true); this.error.set('');
-    this.service.updateAttendance(record.id, { checkInAt: value.checkInAt ? new Date(value.checkInAt).toISOString() : undefined, checkOutAt: value.checkOutAt ? new Date(value.checkOutAt).toISOString() : undefined, workMode: value.workMode, notes: value.notes, totalBreakMinutes: value.totalBreakMinutes, manualUpdateReason: value.manualUpdateReason }).pipe(finalize(() => this.editSaving.set(false)), takeUntilDestroyed(this.destroyRef)).subscribe({
+    this.service.updateManualAttendance(record.id, { checkInAt: value.checkInAt ? new Date(value.checkInAt).toISOString() : undefined, checkOutAt: value.checkOutAt ? new Date(value.checkOutAt).toISOString() : undefined, workMode: (value.workMode || undefined) as import('../../models/attendance.model').WorkMode | undefined, remarks: value.notes, manualUpdateReason: value.manualUpdateReason }).pipe(finalize(() => this.editSaving.set(false)), takeUntilDestroyed(this.destroyRef)).subscribe({
       next: (result) => {
         this.editRecord.set(null);
-        this.notice.set({ type: 'success', message: result.status === 202 ? 'Attendance correction submitted and is waiting for approval.' : result.message });
+        void this.alerts.success(result.status===202?'Correction submitted':'Attendance updated',result.status === 202 ? 'Attendance correction submitted and is waiting for approval.' : result.message);
         this.loadData();
       },
-      error: (error: HttpErrorResponse) => this.notice.set({ type: 'error', message: this.errorMessage(error, 'Attendance update failed.') }),
+      error: (error: HttpErrorResponse) => void this.alerts.error('Attendance update failed',this.errorMessage(error,'Attendance update failed.')),
     });
   }
   pendingFor(record: AttendanceRecord): AttendanceCorrectionRequest | null {
@@ -135,8 +139,8 @@ export class AttendanceOverview implements OnInit {
     this.service.exportAttendance(this.requestFilters()).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({ next: (response) => {
       const disposition = response.headers.get('Content-Disposition') || ''; const match = /filename\*?=(?:UTF-8''|"?)([^";]+)/i.exec(disposition);
       const filename = match ? decodeURIComponent(match[1].replace(/"/g, '')) : `attendance-${this.localDate(this.today)}.csv`;
-      const url = URL.createObjectURL(response.body || new Blob()); const link = document.createElement('a'); link.href = url; link.download = filename; link.click(); URL.revokeObjectURL(url);
-    }, error: (error: HttpErrorResponse) => this.error.set(this.errorMessage(error, 'Attendance export failed.')) });
+      const url = URL.createObjectURL(response.body || new Blob()); const link = document.createElement('a'); link.href = url; link.download = filename; link.click(); URL.revokeObjectURL(url);void this.alerts.success('Export ready',`${filename} was downloaded successfully.`);
+    }, error: (error: HttpErrorResponse) => void this.alerts.error('Attendance export failed',this.errorMessage(error,'Attendance export failed.')) });
   }
 
   private requestFilters(): AttendanceFilter { const value = this.filterForm.getRawValue(); return { ...value, departmentId: value.department, teamId: value.team, status: value.status as AttendanceFilter['status'], workMode: value.workMode as AttendanceFilter['workMode'], page: this.currentPage(), limit: this.pageSize }; }

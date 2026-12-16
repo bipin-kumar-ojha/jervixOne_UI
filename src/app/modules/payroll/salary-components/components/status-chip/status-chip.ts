@@ -1,0 +1,3 @@
+import { Component, input } from '@angular/core';
+@Component({ selector: 'app-salary-status-chip', standalone: true, template: `<span class="status" [class.inactive]="status() === 'inactive'"><i></i>{{ status() === 'active' ? 'Active' : 'Inactive' }}</span>`, styles: [`.status{display:inline-flex;align-items:center;gap:6px;padding:5px 9px;border-radius:99px;color:#087f5b;background:#e8f7f1;font-size:11px;font-weight:800;text-transform:capitalize}.status i{width:6px;height:6px;border-radius:50%;background:#12a779}.status.inactive{color:#667085;background:#f1f3f5}.status.inactive i{background:#98a2b3}`] })
+export class SalaryStatusChip { readonly status = input.required<'active' | 'inactive'>(); }

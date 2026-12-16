@@ -1,0 +1,20 @@
+<section class="leave-page">
+  <div class="leave-page-head"><div><h2>Pending approvals</h2><p>Review requests assigned to you and record a clear decision.</p></div><span class="leave-pill">{{items().length}} waiting</span></div>
+  @if(error){<div class="leave-error">{{error}}</div>}
+  @if(loading()){
+    <article class="leave-card approval-state"><span class="leave-state-spinner" aria-hidden="true"></span><div><h3>Loading approval requests</h3><p>Checking for requests assigned to you…</p></div></article>
+  }@else if(items().length===0){
+    <article class="approval-state approval-state--empty"><div class="approval-state__icon" aria-hidden="true">✓</div><div><span class="leave-eyebrow">Approval queue</span><h3>All caught up</h3><p>There are no leave requests waiting for your approval.</p></div><button type="button" class="leave-btn" (click)="load()">Refresh</button></article>
+  }@else{
+    <div class="approval-list">
+      @for(r of items();track r.id){
+        <article class="approval-list__row">
+          <div class="approval-list__employee"><span>{{(r.employee?.name||'E').slice(0,1)}}</span><div><strong>{{r.employee?.name||'Employee'}}</strong><small>{{r.employee?.employeeId||'Employee request'}}</small></div></div>
+          <div class="approval-list__leave"><strong><i class="leave-color" [style.background]="r.leaveType.color"></i>{{r.leaveType.name}}</strong><small>{{r.reason||'No reason provided'}}</small></div>
+          <div class="approval-list__dates"><span>Dates</span><strong>{{r.fromDate|date:'mediumDate'}} – {{r.toDate|date:'mediumDate'}}</strong><small>{{r.totalDays}} {{r.totalDays===1?'day':'days'}}</small></div>
+          <div class="approval-list__actions">@if(can('leave.reject')){<button class="leave-btn danger" (click)="reject(r)">Reject</button>}@if(can('leave.approve')){<button class="leave-btn primary" (click)="approve(r)">Approve</button>}</div>
+        </article>
+      }
+    </div>
+  }
+</section>

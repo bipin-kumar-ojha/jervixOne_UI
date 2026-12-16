@@ -96,22 +96,23 @@
   <div class="roles__permissions">
 
     <div class="roles__perm-header">
-      <div>
+      <div class="roles__perm-header-copy"><span class="roles__perm-role-icon" aria-hidden="true">{{ initials(selectedRole()?.name || '') }}</span><div>
         <p class="roles__perm-eyebrow">Access Control</p>
         <h2 class="roles__perm-title">
           {{ selectedRole()?.name }} Permissions
         </h2>
         <p class="roles__perm-subtitle">
-          Configure module-level actions available to this role.
+          Shape exactly what this role can see, create, update, and manage.
         </p>
-      </div>
+      </div></div>
 
       <div class="roles__perm-summary">
-        <span class="roles__perm-count">{{ getSelectedPermissionCount() }}</span>
-        <span class="roles__perm-label">Selected permissions</span>
+        <div class="roles__perm-progress-ring" [style.--progress]="getSelectionPercentage()"><strong>{{ getSelectionPercentage() }}%</strong></div>
+        <div class="roles__perm-count-line"><strong>{{ getSelectedPermissionCount() }} / {{ permissionsList().length }}</strong><span>Permissions enabled</span></div>
         <label class="roles__select-all">
           <input
             type="checkbox"
+            [disabled]="isSystemRole()"
             [checked]="areAllPermissionsSelected()"
             [indeterminate]="areSomePermissionsSelected()"
             (change)="toggleAllPermissions($event)"
@@ -121,27 +122,35 @@
       </div>
     </div>
 
+    <div class="roles__perm-toolbar">
+      <label class="roles__perm-search"><span aria-hidden="true">⌕</span><input type="search" [value]="permissionSearch()" (input)="updatePermissionSearch($event)" placeholder="Search modules or permissions" aria-label="Search permissions" />@if (permissionSearch()) { <button type="button" (click)="permissionSearch.set('')" aria-label="Clear permission search">×</button> }</label>
+      <div class="roles__access-metrics"><div><strong>{{ getEnabledModuleCount() }}</strong><span>Active modules</span></div><div><strong>{{ permissionGroups().length - getEnabledModuleCount() }}</strong><span>Restricted modules</span></div><div><strong>{{ permissionsList().length - getSelectedPermissionCount() }}</strong><span>Actions blocked</span></div></div>
+    </div>
+
     @if (selectedRoleLoading()) {
       <div class="roles__perm-loading">Loading permissions...</div>
     }
+    @if (isSystemRole()) { <div class="roles__system-note" role="status">System roles are immutable and already receive every effective permission.</div> }
 
     <div class="roles__perm-groups">
 
-      @for (group of permissionGroups(); track group.name) {
+      @for (group of filteredPermissionGroups(); track group.name; let groupIndex = $index) {
 
-        <section class="roles__perm-group">
+        <section class="roles__perm-group" [attr.data-accent]="groupIndex % 6">
 
           <div class="roles__perm-group-header">
-            <div>
+            <div class="roles__perm-group-heading"><span class="roles__perm-group-icon" aria-hidden="true">{{ initials(group.name) }}</span><div>
               <h3 class="roles__perm-group-title">{{ group.name }}</h3>
               <p class="roles__perm-group-meta">
                 {{ getSelectedPermissionCountForGroup(group) }} of {{ group.permissions.length }} enabled
               </p>
-            </div>
+              <div class="roles__group-progress" aria-hidden="true"><span [style.width.%]="getGroupPercentage(group)"></span></div>
+            </div></div>
 
             <label class="roles__select-all roles__select-all--group">
               <input
                 type="checkbox"
+                [disabled]="isSystemRole()"
                 [checked]="areAllGroupPermissionsSelected(group)"
                 [indeterminate]="areSomeGroupPermissionsSelected(group)"
                 (change)="toggleGroupPermissions(group, $event)"
@@ -160,12 +169,13 @@
 
                 <input
                   type="checkbox"
+                  [disabled]="isSystemRole()"
                   [checked]="isPermissionSelected(perm.key)"
                   (change)="togglePermission(perm.key,$event)"
                 />
 
                 <span class="roles__perm-check"></span>
-                <span class="roles__perm-name">{{ perm.label }}</span>
+                <span class="roles__perm-copy"><span class="roles__perm-name">{{ perm.label }}</span><small class="roles__perm-key">{{ perm.key }}</small></span>
 
               </label>
 
@@ -177,13 +187,18 @@
 
       }
 
+      @if (!filteredPermissionGroups().length) { <div class="roles__perm-empty"><span>⌕</span><strong>No permissions found</strong><p>Try another module name, action, or permission key.</p><button type="button" (click)="permissionSearch.set('')">Clear search</button></div> }
+
     </div>
 
     <div class="roles__perm-footer">
+      <div class="roles__perm-footer-copy"><strong>{{ hasPermissionChanges() ? 'Unsaved permission changes' : 'Permissions are up to date' }}</strong><small>{{ getSelectedPermissionCount() }} of {{ permissionsList().length }} permissions selected</small></div>
+      <button class="roles__reset-btn" type="button" [disabled]="!hasPermissionChanges() || savingPermissions() || isSystemRole()" (click)="resetPermissions()">Reset</button>
       <button
         class="roles__save-btn"
+        [disabled]="!hasPermissionChanges() || savingPermissions() || isSystemRole()"
         (click)="savePermissions()">
-        Save Permissions
+        {{ savingPermissions() ? 'Saving…' : 'Save Permissions' }}
       </button>
     </div>
 

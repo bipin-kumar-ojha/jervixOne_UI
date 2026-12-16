@@ -1,50 +1,120 @@
 <aside class="sidebar" aria-label="Main navigation">
-  <nav class="sidebar__nav">
+  <nav class="sidebar__nav" (click)="moreMenuOpen = false">
     <div class="sidebar__brand">
       <img src="/images/logo/white-logo.png" alt="JervixOne" />
     </div>
 
-    <ul class="sidebar__groups">
-      <ng-container *ngFor="let section of menuSections; let i = index">
-        <li class="sidebar__group" *ngIf="section.header && hasVisibleItems(section)">
-          <div class="sidebar__group-heading">{{ section.header | titlecase }}</div>
+    <!-- Loading Skeleton Placeholder -->
+    @if (loading() && sidebarGroups().length === 0) {
+      <div class="sidebar__skeleton">
+        <div class="sidebar__skeleton-heading"></div>
+        <div class="sidebar__skeleton-item"></div>
+        <div class="sidebar__skeleton-item"></div>
+        <div class="sidebar__skeleton-item"></div>
+        <div class="sidebar__skeleton-heading"></div>
+        <div class="sidebar__skeleton-item"></div>
+        <div class="sidebar__skeleton-item"></div>
+      </div>
+    }
 
-          <ul class="sidebar__submenu">
-            <ng-container *ngFor="let item of section.items">
-              <li class="sidebar__submenu-item" *ngIf="!item.permission || hasPermission(item.permission)">
-                <a
-                  [routerLink]="item.route"
-                  routerLinkActive="active"
-                  class="sidebar__submenu-link"
-                  (click)="navigateTo(item.route, $event)"
-                >
-                  <span class="sidebar__submenu-icon" aria-hidden="true">
-                    <ng-container [ngSwitch]="item.icon">
-                      <svg *ngSwitchCase="'profile'" class="sidebar__icon-svg" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0116 0"/></svg>
-                      <svg *ngSwitchCase="'dashboard'" class="sidebar__icon-svg" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><path d="M3 13h8V3H3z"/><path d="M13 21h8V11h-8z"/><path d="M13 3h8v6h-8z"/><path d="M3 21h8v-6H3z"/></svg>
-                      <svg *ngSwitchCase="'employee-records'" class="sidebar__icon-svg" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 00-8 0v2"/><circle cx="12" cy="7" r="4"/><path d="M20 8v6M23 11h-6"/></svg>
-                      <svg *ngSwitchCase="'departments'" class="sidebar__icon-svg" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><path d="M4 21V5a2 2 0 012-2h12a2 2 0 012 2v16"/><path d="M9 21v-6h6v6"/><path d="M8 7h1M15 7h1M8 11h1M15 11h1"/></svg>
-                      <svg *ngSwitchCase="'teams'" class="sidebar__icon-svg" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><path d="M17 21v-2a4 4 0 00-4-4H5a4 4 0 00-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 00-3-3.87"/><path d="M16 3.13a4 4 0 010 7.75"/></svg>
-                      <svg *ngSwitchCase="'designations'" class="sidebar__icon-svg" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><path d="M8 6h13M8 12h13M8 18h13"/><path d="M3 6h.01M3 12h.01M3 18h.01"/></svg>
-                      <svg *ngSwitchCase="'users'" class="sidebar__icon-svg" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 00-4-4H6a4 4 0 00-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 00-3-3.87"/><path d="M16 3.13a4 4 0 010 7.75"/></svg>
-                      <svg *ngSwitchCase="'roles'" class="sidebar__icon-svg" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><path d="M12 2l7 4v6c0 5-3.4 8.7-7 10-3.6-1.3-7-5-7-10V6z"/><path d="M9 12l2 2 4-4"/></svg>
-                      <svg *ngSwitchCase="'task-assignments'" class="sidebar__icon-svg" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><path d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2"/><rect x="9" y="3" width="6" height="4" rx="1"/><path d="M9 12l2 2 4-4"/><path d="M9 17h6"/></svg>
-                      <svg *ngSwitchCase="'projects'" class="sidebar__icon-svg" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><path d="M3 7h18"/><path d="M5 7l2-4h10l2 4"/><path d="M5 7v12a2 2 0 002 2h10a2 2 0 002-2V7"/><path d="M9 13h6"/></svg>
-                      <svg *ngSwitchCase="'attendance'" class="sidebar__icon-svg" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M16 3v4M8 3v4M3 10h18"/><path d="M8 15l2 2 5-5"/></svg>
-                      <svg *ngSwitchCase="'report'" class="sidebar__icon-svg" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><path d="M4 19V9"/><path d="M10 19V5"/><path d="M16 19v-7"/><path d="M22 19H2"/><path d="M16 8l3-3 3 3"/></svg>
-                      <svg *ngSwitchCase="'audit-logs'" class="sidebar__icon-svg" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/><path d="M14 2v6h6"/><path d="M9 15l2 2 4-4"/></svg>
-                      <svg *ngSwitchCase="'activity-logs'" class="sidebar__icon-svg" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><path d="M3 12h4l3 8 4-16 3 8h4"/></svg>
-                      <svg *ngSwitchCase="'settings'" class="sidebar__icon-svg" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 00.33 1.82l.06.06a2 2 0 01-2.83 2.83l-.06-.06a1.65 1.65 0 00-1.82-.33 1.65 1.65 0 00-1 1.51V21a2 2 0 01-4 0v-.09a1.65 1.65 0 00-1-1.51 1.65 1.65 0 00-1.82.33l-.06.06a2 2 0 01-2.83-2.83l.06-.06a1.65 1.65 0 00.33-1.82 1.65 1.65 0 00-1.51-1H3a2 2 0 010-4h.09a1.65 1.65 0 001.51-1 1.65 1.65 0 00-.33-1.82l-.06-.06a2 2 0 012.83-2.83l.06.06a1.65 1.65 0 001.82.33h.09A1.65 1.65 0 008.91 3.09V3a2 2 0 014 0v.09a1.65 1.65 0 001 1.51h.09a1.65 1.65 0 001.82-.33l.06-.06a2 2 0 012.83 2.83l-.06.06a1.65 1.65 0 00-.33 1.82v.09a1.65 1.65 0 001.51 1H21a2 2 0 010 4h-.09a1.65 1.65 0 00-1.51 1z"/></svg>
-                      <svg *ngSwitchDefault class="sidebar__icon-svg" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2"/></svg>
-                    </ng-container>
-                  </span>
-                  <span class="sidebar__submenu-label">{{ item.label }}</span>
-                </a>
-              </li>
-            </ng-container>
-          </ul>
-        </li>
-      </ng-container>
-    </ul>
+    <!-- Dynamic Category Groups & Items -->
+    @if (sidebarGroups().length > 0) {
+      <ul class="sidebar__groups">
+        @for (group of sidebarGroups(); track group.category) {
+          @if (group.items.length > 0) {
+            <li class="sidebar__group">
+              <div class="sidebar__group-heading">{{ group.category | uppercase }}</div>
+
+              <ul class="sidebar__submenu">
+                @for (item of group.items; track item.moduleCode || item.route) {
+                  <li class="sidebar__submenu-item">
+                    <a
+                      [routerLink]="resolveRoute(item)"
+                      routerLinkActive="active"
+                      class="sidebar__submenu-link"
+                      (click)="navigateTo(resolveRoute(item), $event)"
+                    >
+                      <span class="sidebar__submenu-icon" aria-hidden="true">
+                        <j-icon [name]="item.icon || 'layers'" [size]="16"></j-icon>
+                      </span>
+                      <span class="sidebar__submenu-label">{{ item.name }}</span>
+                      @if (item.isPremium) {
+                        <span class="sidebar__premium-badge">PRO</span>
+                      }
+                    </a>
+                  </li>
+                }
+              </ul>
+            </li>
+          }
+        }
+      </ul>
+    }
   </nav>
+
+  <!-- Workspace Bottom Tray (Resources & Support) -->
+  @if (workspaceModules().length > 0) {
+    <div class="sidebar__more" [class.sidebar__more--open]="moreMenuOpen">
+      @if (moreMenuOpen) {
+        <button
+          class="sidebar__more-scrim"
+          type="button"
+          aria-label="Close workspace menu"
+          (click)="moreMenuOpen = false"
+        ></button>
+      }
+
+      <div id="sidebar-more-menu" class="sidebar__more-panel" [attr.aria-hidden]="!moreMenuOpen">
+        <div class="sidebar__more-panel-header">
+          <div>
+            <span>Quick access</span>
+            <strong>Workspace</strong>
+          </div>
+          <span class="sidebar__more-count">{{ workspaceModules().length }}</span>
+        </div>
+
+        <div class="sidebar__more-grid">
+          @for (item of workspaceModules(); track item.moduleCode || item.route) {
+            <a
+              class="sidebar__more-item"
+              [routerLink]="resolveRoute(item)"
+              routerLinkActive="active"
+              (click)="navigateTo(resolveRoute(item), $event)"
+            >
+              <span class="sidebar__more-item-icon">
+                <j-icon [name]="item.icon || 'help-circle'" [size]="16"></j-icon>
+              </span>
+              <span class="sidebar__more-item-copy">
+                <span class="sidebar__more-item-header">
+                  <strong>{{ item.name }}</strong>
+                  @if (item.isPremium) {
+                    <span class="sidebar__premium-badge">PRO</span>
+                  }
+                </span>
+                <small>{{ item.description || '' }}</small>
+              </span>
+              <svg class="sidebar__more-item-arrow" viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"/></svg>
+            </a>
+          }
+        </div>
+      </div>
+
+      <button
+        class="sidebar__more-trigger"
+        type="button"
+        [attr.aria-expanded]="moreMenuOpen"
+        aria-controls="sidebar-more-menu"
+        (click)="toggleMoreMenu()"
+      >
+        <span class="sidebar__more-trigger-icon">
+          <svg viewBox="0 0 24 24"><circle cx="5" cy="12" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="19" cy="12" r="1.5"/></svg>
+        </span>
+        <span class="sidebar__more-trigger-copy">
+          <strong>Workspace</strong>
+          <small>Resources &amp; support</small>
+        </span>
+        <svg class="sidebar__more-chevron" viewBox="0 0 24 24"><path d="m6 15 6-6 6 6"/></svg>
+      </button>
+    </div>
+  }
 </aside>

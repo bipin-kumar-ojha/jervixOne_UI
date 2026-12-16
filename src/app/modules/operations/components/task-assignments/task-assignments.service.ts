@@ -114,3 +114,4 @@ export class TaskAssignmentsService {
     return this.api.patch<TaskResponse>(`${this.endpoint}/${taskId}/complete`, { actualHours });
   }
 }
+

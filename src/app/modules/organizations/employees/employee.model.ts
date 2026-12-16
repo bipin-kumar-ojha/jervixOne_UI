@@ -1,3 +1,13 @@
+export type EmployeeStatus = 'active' | 'inactive';
+export type SalaryStatus = 'not_assigned' | 'active' | 'on_hold';
+
+export interface EmployeeReference {
+  _id?: string;
+  id?: string;
+  name?: string;
+  email?: string;
+}
+
 export interface Employee {
   _id: string;
   name: string;
@@ -5,8 +15,8 @@ export interface Employee {
   officialEmail: string;
   phone?: string;
   dob: string;
-  gender: string;
-  maritalStatus?: string;
+  gender: 'male' | 'female' | 'other' | string;
+  maritalStatus?: 'single' | 'married' | 'divorced' | 'widowed' | string;
   nationality?: string;
   permanentAddress: string;
   currentAddress?: string;
@@ -15,22 +25,22 @@ export interface Employee {
   passport?: string;
   drivingLicense?: string;
   uan?: string;
-  employeeId?: string;
-  department?: string;
-  designation?: string;
-  manager?: string;
+  employeeId: string;
+  department?: EmployeeReference | string | null;
+  designation?: EmployeeReference | string | null;
+  manager?: EmployeeReference | string | null;
+  role?: EmployeeReference | string | null;
+  workLocationId?: EmployeeReference | string | null;
   dateOfJoining: string;
-  employmentType: string;
-  probationPeriod?: string;
-  salary?: number;
+  employmentType: 'full-time' | 'part-time' | 'contract' | 'intern' | string;
+  probationPeriod?: number;
   bankName?: string;
   accountNumber?: string;
   ifsc?: string;
   branchName?: string;
-  salaryStructure?: string;
   highestQualification?: string;
   university?: string;
-  yearOfPassing?: string;
+  yearOfPassing?: number;
   certifications?: string[];
   previousCompany?: string;
   previousDesignation?: string;
@@ -44,12 +54,28 @@ export interface Employee {
   pfDeclaration?: boolean;
   esiForm?: boolean;
   professionalTax?: boolean;
-  nomineeDetails?: any;
-  organizationId?: string;
-  profileImage?: {
-    url: string;
-    public_id: string;
-  };
-  status?: string;
-  createdAt?: string;
+  nomineeDetails?: unknown;
+  profileImage?: { url: string; public_id?: string } | string | null;
+  status?: EmployeeStatus | string;
+  payrollEligible?: boolean;
+  salaryStatus?: SalaryStatus;
+  currentSalaryStructureId?: string | null;
 }
+
+export interface EmployeeListQuery {
+  search?: string;
+  department?: string;
+  designation?: string;
+  manager?: string;
+  employmentType?: string;
+  status?: string;
+  salaryStatus?: SalaryStatus | '';
+  payrollEligible?: boolean;
+  page?: number;
+  limit?: number;
+  sortBy?: 'createdAt' | 'name' | 'employeeId' | 'dateOfJoining' | 'status';
+  sortOrder?: 'asc' | 'desc';
+}
+
+export interface EmployeePagination { page: number; limit: number; total: number; pages: number }
+export interface EmployeeListResult { employees: Employee[]; pagination?: EmployeePagination }

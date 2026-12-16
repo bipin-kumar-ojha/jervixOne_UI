@@ -1,29 +1,34 @@
 import { CommonModule } from '@angular/common';
 import { Component, computed, inject, signal } from '@angular/core';
+import { finalize } from 'rxjs';
 import { FormsModule } from '@angular/forms';
 import { RolesService } from '../../services/roles.service';
 import { CreateRoleDto, Role } from '../../../../core/models/roles.model';
 import { PermissionService } from '../../../../core/services/permission.service';
 import { FormField } from '../../../../core/models/form-field.model';
 import { DynamicFormModalComponent } from '../../../../shared/dynamic-form-modal/dynamic-form-modal';
+import { AlertService } from '../../../../core/services/alert.service';
 
 @Component({
   selector: 'app-roles',
   imports: [CommonModule, FormsModule, DynamicFormModalComponent],
   templateUrl: './roles.html',
-  styleUrl: './roles.scss',
+  styleUrls: ['./roles.scss', './roles-permissions.scss'],
 })
 export class Roles {
 
   private roleService = inject(RolesService);
   private permissionService = inject(PermissionService);
+  private alerts = inject(AlertService);
   roles = signal<Role[]>([]);
   selectedRole = signal<Role | null>(null);
   loading = signal<boolean>(false);
   selectedRoleLoading = signal<boolean>(false);
+  savingPermissions = signal<boolean>(false);
   showAddRole = signal<boolean>(false);
   permissionsList = signal<{ key: string; label: string }[]>([]);
   editablePermissions = signal<string[]>([]);
+  permissionSearch = signal('');
   permissionGroups = computed(() => {
     const groups = new Map<string, { name: string; permissions: { key: string; label: string }[] }>();
 
@@ -38,6 +43,7 @@ export class Roles {
 
     return Array.from(groups.values());
   });
+  filteredPermissionGroups = computed(() => { const query = this.permissionSearch().trim().toLowerCase(); if (!query) return this.permissionGroups(); return this.permissionGroups().map((group) => ({ ...group, permissions: group.permissions.filter((permission) => `${group.name} ${permission.label} ${permission.key}`.toLowerCase().includes(query)) })).filter((group) => group.permissions.length); });
 
   newRole: CreateRoleDto = {
     name: '',
@@ -74,6 +80,14 @@ export class Roles {
   getSelectedPermissionCount(): number {
     return this.editablePermissions().length;
   }
+  getSelectionPercentage(): number { return this.permissionsList().length ? Math.round(this.getSelectedPermissionCount() / this.permissionsList().length * 100) : 0; }
+  getEnabledModuleCount(): number { return this.permissionGroups().filter((group) => this.getSelectedPermissionCountForGroup(group) > 0).length; }
+  getGroupPercentage(group: { permissions: { key: string; label: string }[] }): number { return group.permissions.length ? Math.round(this.getSelectedPermissionCountForGroup(group) / group.permissions.length * 100) : 0; }
+  initials(value: string): string { return value.split(/\s+/).filter(Boolean).slice(0, 2).map((part) => part[0]).join('').toUpperCase(); }
+  isSystemRole(): boolean { return Boolean(this.selectedRole()?.isSystem); }
+  hasPermissionChanges(): boolean { const original = [...(this.selectedRole()?.permissions || [])].sort(); const current = [...this.editablePermissions()].sort(); return JSON.stringify(original) !== JSON.stringify(current); }
+  resetPermissions(): void { if (!this.isSystemRole()) this.editablePermissions.set([...(this.selectedRole()?.permissions || [])]); }
+  updatePermissionSearch(event: Event): void { this.permissionSearch.set((event.target as HTMLInputElement).value); }
 
   getSelectedPermissionCountForGroup(group: { permissions: { key: string; label: string }[] }): number {
     return group.permissions.filter((permission) =>
@@ -165,7 +179,7 @@ export class Roles {
 
   selectRole(role: Role) {
     if (!role._id) {
-      alert('Unable to load this role because its ID is missing.');
+      void this.alerts.error('Unable to load role', 'The role ID is missing.');
       return;
     }
 
@@ -224,15 +238,15 @@ export class Roles {
     next: () => {
       this.closeAddRoleModal();
       this.getRoles();
+      void this.alerts.success('Role created', 'The role was created successfully.');
     },
-    error: () => {
-      alert('Failed to create role');
-    }
+    error: (error) => void this.alerts.error('Creation failed', this.alerts.messageFrom(error, 'Failed to create role.'))
   });
 
 }
 
   togglePermission(permission: string, event: Event) {
+  if (this.isSystemRole()) return;
   const checked = (event.target as HTMLInputElement).checked;
 
   if (checked) {
@@ -247,6 +261,7 @@ export class Roles {
 }
 
   toggleAllPermissions(event: Event) {
+    if (this.isSystemRole()) return;
     const checked = (event.target as HTMLInputElement).checked;
     this.editablePermissions.set(
       checked ? this.permissionsList().map(({ key }) => key) : []
@@ -257,6 +272,7 @@ export class Roles {
     group: { permissions: { key: string; label: string }[] },
     event: Event
   ) {
+    if (this.isSystemRole()) return;
     const checked = (event.target as HTMLInputElement).checked;
     const groupKeys = new Set(group.permissions.map(({ key }) => key));
     const permissionsOutsideGroup = this.editablePermissions().filter(
@@ -274,20 +290,20 @@ savePermissions() {
   const role = this.selectedRole();
   if (!role) return;
   if (!role._id) {
-    alert('Unable to update permissions because the role ID is missing.');
+    void this.alerts.error('Unable to update permissions', 'The role ID is missing.');
     return;
   }
 
+  if (this.isSystemRole() || !this.hasPermissionChanges() || this.savingPermissions()) return;
+  this.savingPermissions.set(true);
   this.roleService.updateRole(role._id, {
     permissions: this.editablePermissions()
-  }).subscribe({
+  }).pipe(finalize(() => this.savingPermissions.set(false))).subscribe({
     next: () => {
-      alert('Permissions updated successfully');
+      void this.alerts.success('Permissions updated', 'Role permissions were saved successfully.');
       this.getRoles(); // refresh data
     },
-    error: () => {
-      alert('Failed to update permissions');
-    }
+    error: (error) => void this.alerts.error('Update failed', this.alerts.messageFrom(error, 'Failed to update permissions.'))
   });
 }
 }

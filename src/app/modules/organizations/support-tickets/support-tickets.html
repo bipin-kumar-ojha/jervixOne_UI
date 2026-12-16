@@ -1,0 +1,337 @@
+<main class="support-page">
+  <header class="page-header">
+    <div>
+      <div class="eyebrow">Organization / Internal Support</div>
+      <h1>Support Tickets</h1>
+      <p>Report workplace incidents and track every request through resolution.</p>
+    </div>
+    @if (can('supportTickets.create')) {
+      <button class="primary-button" type="button" (click)="openRaise()">
+        <svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14" /></svg>Raise a ticket
+      </button>
+    }
+  </header>
+
+  @if (notice) { <div class="support-message support-message--success" role="status">{{ notice }}<button type="button" (click)="notice = ''">×</button></div> }
+  @if (error) { <div class="support-message support-message--error" role="alert">{{ error }}<button type="button" (click)="error = ''">×</button></div> }
+
+  @if (can('supportTickets.view')) {
+    <section class="summary-grid" aria-label="Support summary">
+      <article><span class="summary-icon summary-icon--blue">#</span><div><strong>{{ summary?.totalTickets ?? '—' }}</strong><small>Total tickets</small></div><em>+{{ summary?.createdThisMonth ?? 0 }} this month</em></article>
+      <article><span class="summary-icon summary-icon--orange">◷</span><div><strong>{{ summary?.inProgressTickets ?? '—' }}</strong><small>In progress</small></div><em>{{ summary?.dueToday ?? 0 }} due today</em></article>
+      <article><span class="summary-icon summary-icon--green">✓</span><div><strong>{{ summary?.resolvedTickets ?? '—' }}</strong><small>Resolved</small></div><em>{{ summary?.slaCompliancePercent ?? 0 }}% on time</em></article>
+      <article><span class="summary-icon summary-icon--violet">⌛</span><div><strong>{{ summary?.averageResolutionDisplay || formatMinutes(summary?.averageResolutionMinutes) }}</strong><small>Average resolution</small></div><em>{{ summary?.overdueTickets ?? 0 }} overdue</em></article>
+    </section>
+
+    <nav class="view-tabs" aria-label="Support ticket views">
+      <button type="button" [class.active]="activeView === 'tickets'" (click)="setView('tickets')">
+        <svg viewBox="0 0 24 24"><path d="M4 4h16v16H4Z" /><path d="M8 9h8M8 13h5" /></svg>Ticket dashboard
+      </button>
+      @if (can('supportTickets.manage_incident_options')) {
+        <button type="button" [class.active]="activeView === 'incident-options'" (click)="setView('incident-options')">
+          <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3" /><path d="M19 13.5V10l2-1-2-3.5-2.2 1A8 8 0 0 0 13 4.7L12.5 2h-4L8 4.7A8 8 0 0 0 5 6.5l-2-1L1 9l2 1v3.5l-2 1L3 18l2.2-1A8 8 0 0 0 9 19l.3 2.5h4l.5-2.7A8 8 0 0 0 17 17l2 1 2-3.5Z" /></svg>
+          Incident options <span>Admin</span>
+        </button>
+      }
+    </nav>
+
+    @if (activeView === 'tickets') {
+      <section class="tickets-panel">
+        <div class="panel-toolbar panel-toolbar--stack">
+          <div><h2>Support ticket dashboard</h2><p>Monitor requests, ownership and resolution timelines.</p></div>
+          <div class="toolbar-actions">
+            @if (can('supportTickets.export')) {
+              <button type="button" [disabled]="exporting" (click)="exportCsv()">{{ exporting ? 'Exporting…' : 'Export CSV' }}</button>
+            }
+            <button type="button" (click)="clearFilters()">Clear filters</button>
+          </div>
+        </div>
+
+        <div class="support-filters">
+          <label class="search"><span class="sr-only">Search tickets</span><input #ticketSearch [value]="filters.search" placeholder="Search number, subject or requester" (input)="search(ticketSearch.value)" /></label>
+          <select aria-label="Ticket scope" [value]="filters.scope" (change)="setFilter('scope', $any($event.target).value)">
+            <option value="mine">My tickets</option>
+            <option value="assigned">Assigned to me</option>
+            @if (can('supportTickets.view_all')) { <option value="all">All tickets</option> }
+          </select>
+          <select aria-label="Status" [value]="filters.status" (change)="setFilter('status', $any($event.target).value)">
+            <option value="">All statuses</option>
+            @for (item of meta?.statuses || []; track item.value) { <option [value]="item.value">{{ item.label }}</option> }
+          </select>
+          <select aria-label="Priority" [value]="filters.priority" (change)="setFilter('priority', $any($event.target).value)">
+            <option value="">All priorities</option>
+            @for (item of meta?.priorities || []; track item.value) { <option [value]="item.value">{{ item.label }}</option> }
+          </select>
+          <select aria-label="Incident option" [value]="filters.incidentOptionId" (change)="setFilter('incidentOptionId', $any($event.target).value)">
+            <option value="">All incident options</option>
+            @for (item of meta?.incidentOptions || []; track item.id) { <option [value]="item.id">{{ item.name }}</option> }
+          </select>
+          <select aria-label="Department" [value]="filters.departmentId" (change)="setFilter('departmentId', $any($event.target).value)">
+            <option value="">All departments</option>
+            @for (item of meta?.departments || []; track item.id) { <option [value]="item.id">{{ item.name }}</option> }
+          </select>
+          <select aria-label="Location" [value]="filters.locationId" (change)="setFilter('locationId', $any($event.target).value)">
+            <option value="">All locations</option>
+            @for (item of meta?.locations || []; track item.id) { <option [value]="item.id">{{ item.name }}</option> }
+          </select>
+          @if (can('supportTickets.view_all') && (meta?.supportAgents?.length || 0) > 0) {
+            <select aria-label="Assignee" [value]="filters.assignedToId" (change)="setFilter('assignedToId', $any($event.target).value)">
+              <option value="">All assignees</option>
+              @for (item of meta?.supportAgents || []; track item.id) { <option [value]="item.id">{{ item.name }}</option> }
+            </select>
+          }
+          <select aria-label="SLA status" [value]="filters.slaStatus" (change)="setFilter('slaStatus', $any($event.target).value)">
+            <option value="">All SLA states</option><option value="remaining">Remaining</option><option value="due_soon">Due soon</option>
+            <option value="breached">Breached</option><option value="met">Met</option><option value="missed">Missed</option>
+          </select>
+          <input type="date" aria-label="From date" [value]="filters.from" (change)="setFilter('from', $any($event.target).value)" />
+          <input type="date" aria-label="To date" [value]="filters.to" (change)="setFilter('to', $any($event.target).value)" />
+          <select aria-label="Sort tickets" [value]="filters.sort" (change)="setFilter('sort', $any($event.target).value)">
+            <option value="lastActivityAt">Last activity</option><option value="createdAt">Created date</option>
+            <option value="dueAt">SLA deadline</option><option value="priority">Priority</option><option value="ticketNumber">Ticket number</option>
+          </select>
+        </div>
+
+        <div class="ticket-layout">
+          <div class="ticket-list">
+            @if (loading) {
+              @for (item of [1,2,3,4]; track item) { <div class="ticket-skeleton"></div> }
+            } @else {
+              @for (ticket of tickets; track ticket.id) {
+                <button class="ticket-row" type="button" [class.ticket-row--selected]="selectedTicket?.id === ticket.id" (click)="selectTicket(ticket.id)">
+                  <span class="priority" [attr.data-priority]="ticket.priority"></span>
+                  <span class="ticket-main">
+                    <span class="ticket-line"><b>#{{ ticket.ticketNumber }}</b><span class="status" [attr.data-status]="ticket.status">{{ statusLabel(ticket.status) }}</span></span>
+                    <strong>{{ ticket.subject }}</strong>
+                    <small>{{ ticket.incidentOption.name }} · {{ ticket.raisedBy.name }} · {{ ticket.assignedTo?.name || 'Unassigned' }}</small>
+                    <small>{{ ticket.location?.name || 'No location' }} · Updated {{ formatDate(ticket.lastActivityAt) }}</small>
+                  </span>
+                  <span class="ticket-due" [attr.data-sla]="ticket.slaStatus">
+                    <small>{{ ticket.resolvedAt ? 'Resolution' : 'SLA remaining' }}</small>
+                    <strong>{{ ticket.resolvedAt ? formatMinutes(ticket.resolutionMinutes) : formatMinutes(ticket.remainingMinutes) }}</strong>
+                    <span>{{ formatDate(ticket.dueAt) }}</span>
+                  </span>
+                </button>
+              } @empty {
+                <div class="support-empty"><strong>No support tickets found</strong><p>Try changing the filters or raise a new ticket.</p>@if (can('supportTickets.create')) { <button class="primary-button" type="button" (click)="openRaise()">Raise a ticket</button> }</div>
+              }
+            }
+            @if (pagination.totalPages > 1) {
+              <div class="support-pagination"><button type="button" [disabled]="pagination.page <= 1" (click)="page(-1)">Previous</button><span>Page {{ pagination.page }} of {{ pagination.totalPages }} · {{ pagination.total }} tickets</span><button type="button" [disabled]="pagination.page >= pagination.totalPages" (click)="page(1)">Next</button></div>
+            }
+          </div>
+
+          <aside class="ticket-detail">
+            @if (loadingDetail) {
+              <div class="detail-skeleton"></div>
+            } @else if (selectedTicket; as ticket) {
+              <div class="detail-heading">
+                <div><span>Ticket #{{ ticket.ticketNumber }}</span><h2>{{ ticket.subject }}</h2></div>
+                @if (canTicket('supportTickets.delete', 'canDelete')) { <button class="icon-danger" type="button" title="Delete ticket" (click)="dialog = 'delete-ticket'">Delete</button> }
+              </div>
+              <div class="detail-badges">
+                <span class="status" [attr.data-status]="ticket.status">{{ statusLabel(ticket.status) }}</span>
+                <span class="priority-label" [attr.data-priority]="ticket.priority">{{ priorityLabel(ticket.priority) }}</span>
+                <span class="sla-badge" [attr.data-sla]="ticket.sla.slaStatus || ticket.sla.status || ticket.slaStatus">{{ statusLabel(ticket.sla.slaStatus || ticket.sla.status || ticket.slaStatus) }}</span>
+              </div>
+              <p class="description">{{ ticket.description }}</p>
+
+              <div class="detail-actions">
+                @if (canTicket('supportTickets.update', 'canEdit')) { <button type="button" (click)="openEdit()">Edit ticket</button> }
+                @if (canTicket('supportTickets.assign', 'canAssign')) { <button type="button" (click)="openAssign()">Assign</button> }
+                @if (canTicket('supportTickets.change_status', 'canChangeStatus') && ticket.allowedTransitions.length) { <button type="button" (click)="openStatus()">Change status</button> }
+                @if (canTicket('supportTickets.change_status', 'canChangeStatus') && ticket.allowedTransitions.includes('reopened')) { <button type="button" (click)="submitReopen()">Reopen</button> }
+                @if (canTicket('supportTickets.edit_sla', 'canEditSla')) { <button type="button" (click)="openSla()">Edit SLA</button> }
+              </div>
+
+              <div class="sla-card">
+                <div class="sla-top"><span>SLA timeline</span><strong>{{ formatMinutes(ticket.sla.minutes) }}</strong></div>
+                <div class="sla-time"><div><small>Time remaining</small><strong [class.countdown]="ticket.sla.isSlaBreached">{{ formatMinutes(ticket.sla.remainingMinutes) }}</strong></div><div><small>Deadline</small><strong>{{ formatDate(ticket.sla.dueAt || ticket.dueAt) }}</strong></div></div>
+                <div class="progress-track"><i [style.width.%]="ticket.sla.progressPercent || 0"></i></div>
+                @if (ticket.sla.override?.isOverridden) { <p class="sla-override">Overridden: {{ ticket.sla.override?.reason }}</p> }
+              </div>
+
+              <div class="detail-meta">
+                <div><span>Incident</span><strong>{{ ticket.incidentOption.name }}</strong></div>
+                <div><span>Requester</span><strong>{{ ticket.raisedBy.name }}</strong></div>
+                <div><span>Assigned to</span><strong>{{ ticket.assignedTo?.name || 'Unassigned' }}</strong></div>
+                <div><span>Department</span><strong>{{ ticket.department?.name || '—' }}</strong></div>
+                <div><span>Location</span><strong>{{ ticket.location?.name || '—' }}</strong></div>
+                <div><span>Device</span><strong>{{ ticket.device || '—' }}</strong></div>
+              </div>
+
+              <section class="detail-section">
+                <h3>Attachments <span>{{ ticket.attachments.length || 0 }}</span></h3>
+                @for (attachment of ticket.attachments || []; track attachment.id || attachment._id) {
+                  <div class="attachment-row"><span><strong>{{ attachment.originalName }}</strong><small>{{ formatSize(attachment.size) }} · {{ formatDate(attachment.createdAt) }}</small></span><button type="button" (click)="downloadAttachment(attachment)">Download</button>@if (canTicket('supportTickets.update', 'canEdit')) { <button class="danger-link" type="button" (click)="removeAttachment(attachment)">Delete</button> }</div>
+                } @empty { <p class="muted">No attachments.</p> }
+                @if (canTicket('supportTickets.update', 'canEdit')) {
+                  <div class="inline-upload"><label><input type="file" multiple (change)="chooseFiles($event, 'attachment')" />Choose files</label><button type="button" [disabled]="!attachmentFiles.length || saving" (click)="uploadAttachments()">Upload</button></div>
+                  @for (file of attachmentFiles; track file.name; let i = $index) { <div class="file-chip">{{ file.name }} <button type="button" (click)="removeFile('attachment', i)">×</button></div> }
+                }
+              </section>
+
+              <section class="detail-section">
+                <h3>Conversation <span>{{ comments.length }}</span></h3>
+                <div class="comment-list">
+                  @for (comment of comments; track comment.id || comment._id) {
+                    <article class="comment" [class.comment--internal]="comment.type === 'internal_note'">
+                      <header><strong>{{ comment.authorSnapshot.name }}</strong><span>{{ comment.type === 'internal_note' ? 'Internal note' : 'Public comment' }} · {{ formatDate(comment.createdAt) }}</span></header>
+                      <p>{{ comment.body }}</p>@if (comment.isEdited) { <small>Edited</small> }
+                      @if (ownsComment(comment)) { <div class="comment-actions"><button type="button" (click)="editComment(comment)">Edit</button><button type="button" (click)="deleteComment(comment)">Delete</button></div> }
+                    </article>
+                  } @empty { <p class="muted">No comments yet.</p> }
+                </div>
+                @if (canTicket('supportTickets.comment', 'canComment') || canTicket('supportTickets.internal_note', 'canAddInternalNote')) {
+                  <form class="comment-composer" [formGroup]="commentForm" (ngSubmit)="submitComment()">
+                    @if (canTicket('supportTickets.internal_note', 'canAddInternalNote')) {
+                      <select formControlName="type"><option value="public_comment">Public comment</option><option value="internal_note">Internal note</option></select>
+                    }
+                    <textarea formControlName="body" rows="3" placeholder="Write a comment or note…"></textarea>
+                    <div><label class="file-button"><input type="file" multiple (change)="chooseFiles($event, 'comment')" />Attach files</label><button class="primary-button" type="submit" [disabled]="saving || commentForm.invalid">{{ saving ? 'Posting…' : 'Post' }}</button></div>
+                  </form>
+                }
+              </section>
+
+              <section class="activity detail-section">
+                <h3>Activity timeline <span>{{ activity.length }}</span></h3>
+                @for (item of activity; track item.id || item._id) {
+                  <div class="activity-item" [class.activity-item--internal]="item.visibility === 'internal'"><i class="activity-dot"></i><div><strong>{{ item.message }}</strong>@if (item.metadata?.reason) { <p>{{ item.metadata?.reason }}</p> }<small>{{ formatDate(item.createdAt) }}</small></div></div>
+                } @empty { <p class="muted">No activity recorded.</p> }
+              </section>
+            } @else {
+              <div class="support-empty"><strong>Select a ticket</strong><p>Ticket details will appear here.</p></div>
+            }
+          </aside>
+        </div>
+      </section>
+    } @else {
+      <section class="options-panel">
+        <div class="panel-toolbar">
+          <div><h2>Incident options</h2><p>Configure employee issue choices and automatic resolution SLAs.</p></div>
+          <button class="primary-button" type="button" (click)="openIncident()">Add incident option</button>
+        </div>
+        <div class="option-filters">
+          <input #optionSearch placeholder="Search incident options" [value]="optionFilters.search" (change)="setOptionFilter('search', optionSearch.value)" />
+          <select [value]="optionFilters.departmentId" (change)="setOptionFilter('departmentId', $any($event.target).value)"><option value="">All departments</option>@for (item of meta?.departments || []; track item.id) { <option [value]="item.id">{{ item.name }}</option> }</select>
+          <select [value]="optionFilters.priority" (change)="setOptionFilter('priority', $any($event.target).value)"><option value="">All priorities</option>@for (item of meta?.priorities || []; track item.value) { <option [value]="item.value">{{ item.label }}</option> }</select>
+          <select [value]="optionFilters.status" (change)="setOptionFilter('status', $any($event.target).value)"><option value="all">All statuses</option><option value="active">Active</option><option value="inactive">Inactive</option></select>
+        </div>
+        <div class="option-table-wrap">
+          <table>
+            <thead><tr><th>Incident option</th><th>Department</th><th>Priority</th><th>SLA</th><th>Active tickets</th><th>Visibility</th><th>Actions</th></tr></thead>
+            <tbody>
+              @if (loadingOptions) {
+                <tr><td colspan="7"><div class="support-empty">Loading incident options…</div></td></tr>
+              } @else {
+                @for (option of incidentOptions; track option.id) {
+                  <tr>
+                    <td><span class="option-color" [style.background]="option.color || '#3B66ED'"></span><div><strong>{{ option.name }}</strong><small>{{ option.code }} · {{ option.description }}</small></div></td>
+                    <td>{{ option.departmentName || '—' }}</td><td><span class="priority-label" [attr.data-priority]="option.defaultPriority">{{ priorityLabel(option.defaultPriority) }}</span></td>
+                    <td><strong>{{ formatMinutes(option.slaMinutes) }}</strong></td><td>{{ option.activeTickets || 0 }}</td>
+                    <td><span class="active-label" [class.active-label--inactive]="!option.isActive">{{ option.isActive ? 'Active' : 'Inactive' }}</span><small>{{ option.employeeVisible === false ? 'Admin only' : 'Employee visible' }}</small></td>
+                    <td><div class="table-actions"><button type="button" title="Move up" (click)="moveIncident(option, -1)">↑</button><button type="button" title="Move down" (click)="moveIncident(option, 1)">↓</button><button type="button" (click)="openIncident(option)">Edit</button><button type="button" (click)="toggleIncident(option)">{{ option.isActive ? 'Deactivate' : 'Activate' }}</button><button class="danger-link" type="button" (click)="confirmDeleteIncident(option)">Delete</button></div></td>
+                  </tr>
+                } @empty { <tr><td colspan="7"><div class="support-empty"><strong>No incident options found</strong><p>Create the first option employees can select.</p></div></td></tr> }
+              }
+            </tbody>
+          </table>
+        </div>
+        @if (optionPagination.totalPages > 1) { <div class="support-pagination"><button [disabled]="optionPagination.page <= 1" (click)="optionPage(-1)">Previous</button><span>Page {{ optionPagination.page }} of {{ optionPagination.totalPages }}</span><button [disabled]="optionPagination.page >= optionPagination.totalPages" (click)="optionPage(1)">Next</button></div> }
+      </section>
+    }
+  }
+
+  @if (dialog === 'raise') {
+    <div class="modal-backdrop" (click)="closeDialog()"><section class="modal" role="dialog" aria-modal="true" aria-labelledby="raise-title" (click)="$event.stopPropagation()">
+      <header><div><h2 id="raise-title">Raise a support ticket</h2><p>Tell us what happened and we’ll route it to the right team.</p></div><button type="button" aria-label="Close" (click)="closeDialog()">×</button></header>
+      <form [formGroup]="ticketForm" (ngSubmit)="submitTicket()">
+        <div class="form-grid">
+          <label class="field wide"><span>Incident type</span><select formControlName="incidentOptionId"><option value="">Select an incident option</option>@for (item of meta?.incidentOptions || []; track item.id) { <option [value]="item.id">{{ item.name }} — {{ formatMinutes(item.slaMinutes) }} SLA</option> }</select>@if (fieldErrors['incidentOptionId']) { <em>{{ fieldErrors['incidentOptionId'] }}</em> }</label>
+          @if (incidentById(ticketForm.controls.incidentOptionId.value); as incident) {
+            <div class="auto-sla wide">
+              <span class="auto-sla__icon" aria-hidden="true">◷</span>
+              <div class="auto-sla__content">
+                <span class="auto-sla__label">Automatic resolution timeline</span>
+                <strong class="auto-sla__description">{{ incident.description }}</strong>
+                <div class="auto-sla__meta">
+                  <span>{{ formatMinutes(incident.slaMinutes) }} SLA</span>
+                  <span [attr.data-priority]="incident.defaultPriority">{{ priorityLabel(incident.defaultPriority) }} priority</span>
+                </div>
+              </div>
+            </div>
+          }
+          <label class="field wide"><span>Subject</span><input formControlName="subject" placeholder="Briefly describe the issue" />@if (ticketForm.controls.subject.touched && ticketForm.controls.subject.invalid) { <em>Enter a subject between 3 and 150 characters.</em> }</label>
+          <label class="field wide"><span>Description</span><textarea formControlName="description" rows="4" placeholder="Include details that will help the support team resolve it…"></textarea>@if (ticketForm.controls.description.touched && ticketForm.controls.description.invalid) { <em>Enter at least 5 characters.</em> }</label>
+          <label class="field"><span>Priority</span><select formControlName="priority">@for (item of meta?.priorities || []; track item.value) { <option [value]="item.value">{{ item.label }}</option> }</select></label>
+          <label class="field"><span>Office location</span><select formControlName="locationId"><option value="">No location</option>@for (item of meta?.locations || []; track item.id) { <option [value]="item.id">{{ item.name }}</option> }</select></label>
+          <label class="field wide"><span>Device</span><input formControlName="device" placeholder="Optional device or asset details" /></label>
+          <label class="attachment wide"><input type="file" multiple (change)="chooseFiles($event, 'ticket')" /><span><strong>Attach files</strong><small>Up to {{ meta?.attachment?.maximumFiles || 5 }} files, {{ formatSize(meta?.attachment?.maximumFileSize || 10485760) }} each</small></span></label>
+          @for (file of selectedFiles; track file.name; let i = $index) { <div class="file-chip wide">{{ file.name }} · {{ formatSize(file.size) }} <button type="button" (click)="removeFile('ticket', i)">×</button></div> }
+          @if (fieldErrors['files']) { <p class="form-error wide">{{ fieldErrors['files'] }}</p> }
+        </div>
+        <footer><button class="cancel-button" type="button" (click)="closeDialog()">Cancel</button><button class="primary-button" type="submit" [disabled]="saving">{{ saving ? 'Submitting…' : 'Submit ticket' }}</button></footer>
+      </form>
+    </section></div>
+  }
+
+  @if (dialog === 'assign' && selectedTicket) {
+    <div class="modal-backdrop" (click)="closeDialog()"><section class="modal modal--small" role="dialog" aria-modal="true" (click)="$event.stopPropagation()">
+      <header><div><h2>Assign ticket</h2><p>Current assignee: {{ selectedTicket.assignedTo?.name || 'Unassigned' }}</p></div><button (click)="closeDialog()">×</button></header>
+      <form [formGroup]="assignForm" (ngSubmit)="submitAssign()"><div class="form-grid"><label class="field wide"><span>Support agent</span><select formControlName="assignedToId"><option [ngValue]="null">Unassigned</option>@for (agent of meta?.supportAgents || []; track agent.id) { <option [value]="agent.id">{{ agent.name }}</option> }</select></label><label class="field wide"><span>Reason</span><textarea formControlName="reason" rows="3"></textarea></label></div><footer><button class="cancel-button" type="button" (click)="closeDialog()">Cancel</button><button class="primary-button" [disabled]="saving">Update assignment</button></footer></form>
+    </section></div>
+  }
+
+  @if (dialog === 'edit' && selectedTicket) {
+    <div class="modal-backdrop" (click)="closeDialog()"><section class="modal" role="dialog" aria-modal="true" (click)="$event.stopPropagation()">
+      <header><div><h2>Edit ticket #{{ selectedTicket.ticketNumber }}</h2><p>Update the ticket details. Workflow and assignment use their dedicated actions.</p></div><button (click)="closeDialog()">×</button></header>
+      <form [formGroup]="editForm" (ngSubmit)="submitEdit()"><div class="form-grid">
+        <label class="field wide"><span>Subject</span><input formControlName="subject" /></label>
+        <label class="field wide"><span>Description</span><textarea formControlName="description" rows="4"></textarea></label>
+        <label class="field"><span>Priority</span><select formControlName="priority">@for (item of meta?.priorities || []; track item.value) { <option [value]="item.value">{{ item.label }}</option> }</select></label>
+        <label class="field"><span>Location</span><select formControlName="locationId"><option value="">No location</option>@for (item of meta?.locations || []; track item.id) { <option [value]="item.id">{{ item.name }}</option> }</select></label>
+        <label class="field wide"><span>Device</span><input formControlName="device" /></label>
+      </div><footer><button class="cancel-button" type="button" (click)="closeDialog()">Cancel</button><button class="primary-button" [disabled]="saving || editForm.invalid">{{ saving ? 'Saving…' : 'Save changes' }}</button></footer></form>
+    </section></div>
+  }
+
+  @if (dialog === 'status' && selectedTicket) {
+    <div class="modal-backdrop" (click)="closeDialog()"><section class="modal modal--small" role="dialog" aria-modal="true" (click)="$event.stopPropagation()">
+      <header><div><h2>Change ticket status</h2><p>Choose an allowed workflow transition.</p></div><button (click)="closeDialog()">×</button></header>
+      <form [formGroup]="statusForm" (ngSubmit)="submitStatus()"><div class="form-grid"><label class="field wide"><span>New status</span><select formControlName="status">@for (status of selectedTicket.allowedTransitions; track status) { <option [value]="status">{{ statusLabel(status) }}</option> }</select></label><label class="field wide"><span>Reason</span><textarea formControlName="reason" rows="3"></textarea></label>@if (statusForm.controls.status.value === 'resolved') { <label class="field wide"><span>Resolution summary</span><textarea formControlName="resolutionSummary" rows="3"></textarea></label> }</div><footer><button class="cancel-button" type="button" (click)="closeDialog()">Cancel</button><button class="primary-button" [disabled]="saving || statusForm.invalid">Update status</button></footer></form>
+    </section></div>
+  }
+
+  @if (dialog === 'sla' && selectedTicket) {
+    <div class="modal-backdrop" (click)="closeDialog()"><section class="modal modal--small" role="dialog" aria-modal="true" (click)="$event.stopPropagation()">
+      <header><div><h2>Edit SLA timeline</h2><p>Current deadline: {{ formatDate(selectedTicket.sla.dueAt) }}</p></div><button (click)="closeDialog()">×</button></header>
+      <form [formGroup]="slaForm" (ngSubmit)="submitSla()"><div class="form-grid"><label class="field wide"><span>Override method</span><select formControlName="method"><option value="duration">Duration in minutes</option><option value="deadline">Custom deadline</option></select></label>@if (slaForm.controls.method.value === 'duration') { <label class="field wide"><span>SLA minutes</span><input type="number" min="1" formControlName="slaMinutes" /></label> } @else { <label class="field wide"><span>New deadline</span><input type="datetime-local" formControlName="dueAt" />@if (fieldErrors['dueAt']) { <em>{{ fieldErrors['dueAt'] }}</em> }</label> }<label class="field wide"><span>Reason</span><textarea formControlName="reason" rows="3" placeholder="Required for audit history"></textarea></label></div><footer><button class="cancel-button" type="button" (click)="closeDialog()">Cancel</button><button class="primary-button" [disabled]="saving || slaForm.invalid">Update timeline</button></footer></form>
+    </section></div>
+  }
+
+  @if (dialog === 'incident') {
+    <div class="modal-backdrop" (click)="closeDialog()"><section class="modal" role="dialog" aria-modal="true" (click)="$event.stopPropagation()">
+      <header><div><h2>{{ editingIncident ? 'Edit incident option' : 'Add incident option' }}</h2><p>This option appears in the employee ticket form.</p></div><button (click)="closeDialog()">×</button></header>
+      <form [formGroup]="incidentForm" (ngSubmit)="submitIncident()"><div class="form-grid">
+        <label class="field wide"><span>Name</span><input formControlName="name" (input)="slugIncidentName()" /></label>
+        <label class="field wide"><span>Description</span><textarea formControlName="description" rows="3"></textarea></label>
+        <label class="field"><span>Code</span><input formControlName="code" placeholder="laptop-hardware" />@if (incidentForm.controls.code.touched && incidentForm.controls.code.invalid) { <em>Use lowercase letters, numbers and hyphens.</em> }</label>
+        <label class="field"><span>Department</span><select formControlName="departmentId"><option value="">No department</option>@for (item of meta?.departments || []; track item.id) { <option [value]="item.id">{{ item.name }}</option> }</select></label>
+        <label class="field"><span>Default assignee</span><select formControlName="defaultAssigneeId"><option value="">Unassigned</option>@for (item of meta?.supportAgents || []; track item.id) { <option [value]="item.id">{{ item.name }}</option> }</select></label>
+        <label class="field"><span>Default priority</span><select formControlName="defaultPriority">@for (item of meta?.priorities || []; track item.value) { <option [value]="item.value">{{ item.label }}</option> }</select></label>
+        <label class="field"><span>SLA minutes</span><input type="number" min="1" formControlName="slaMinutes" /></label>
+        <label class="field"><span>Display order</span><input type="number" min="0" formControlName="displayOrder" /></label>
+        <label class="field"><span>Color</span><input formControlName="color" /></label>
+        <label class="toggle-row"><input type="checkbox" formControlName="isActive" /><span><strong>Active</strong><small>Available for use</small></span></label>
+        <label class="toggle-row"><input type="checkbox" formControlName="employeeVisible" /><span><strong>Employee visible</strong><small>Show in raise-ticket form</small></span></label>
+      </div><footer><button class="cancel-button" type="button" (click)="closeDialog()">Cancel</button><button class="primary-button" [disabled]="saving || incidentForm.invalid">{{ saving ? 'Saving…' : 'Save incident option' }}</button></footer></form>
+    </section></div>
+  }
+
+  @if (dialog === 'delete-ticket' && selectedTicket) {
+    <div class="modal-backdrop"><section class="modal modal--small confirm"><h2>Delete ticket #{{ selectedTicket.ticketNumber }}?</h2><p>This action removes the ticket from normal support views.</p><footer><button class="cancel-button" (click)="closeDialog()">Cancel</button><button class="delete-button" [disabled]="saving" (click)="deleteTicket()">Delete ticket</button></footer></section></div>
+  }
+  @if (dialog === 'delete-incident' && deleteIncidentTarget) {
+    <div class="modal-backdrop"><section class="modal modal--small confirm"><h2>Delete {{ deleteIncidentTarget.name }}?</h2><p>Historical tickets will retain their incident snapshot.</p><footer><button class="cancel-button" (click)="closeDialog()">Cancel</button><button class="delete-button" [disabled]="saving" (click)="deleteIncident()">Delete option</button></footer></section></div>
+  }
+</main>

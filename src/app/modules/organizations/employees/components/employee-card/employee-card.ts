@@ -14,7 +14,8 @@ export class EmployeeCard {
   @Input() employee: any;
   @Input() departmentName: string = '';
   @Input() designationName: string = '';
-  @Output() delete = new EventEmitter<void>();
+  @Input() canUpdateStatus = false;
+  @Output() statusChange = new EventEmitter<void>();
 
   avatarUrl(): string {
     return getAvatarUrl(this.employee);
@@ -22,5 +23,10 @@ export class EmployeeCard {
 
   useDefaultAvatar(event: Event): void {
     applyDefaultAvatar(event, this.employee?.gender);
+  }
+
+  isActive(): boolean { return String(this.employee?.status || 'active').toLowerCase() === 'active'; }
+  salaryStatusLabel(): string {
+    return ({ not_assigned: 'Not assigned', active: 'Active', on_hold: 'On hold' } as Record<string,string>)[this.employee?.salaryStatus] || 'Not assigned';
   }
 }

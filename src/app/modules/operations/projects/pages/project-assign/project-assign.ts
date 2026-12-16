@@ -7,6 +7,7 @@ import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { ProjectAssignmentService } from '../../project-assignment.service';
 import { ProjectsService } from '../../projects.service';
+import { AlertService } from '../../../../../core/services/alert.service';
 
 @Component({
   selector: 'app-project-assign',
@@ -34,6 +35,7 @@ export class ProjectAssignComponent implements OnInit {
     private projectAssignmentService: ProjectAssignmentService,
     private projectService : ProjectsService,
     private cdr: ChangeDetectorRef,
+    private alerts: AlertService,
   ) {}
 
   ngOnInit() {
@@ -139,12 +141,11 @@ export class ProjectAssignComponent implements OnInit {
 
     this.projectAssignmentService.assignProject(this.projectId, payload).subscribe({
       next: () => {
-        alert('Project assigned successfully ✅');
+        void this.alerts.success('Project assigned', 'The project was assigned successfully.');
         this.close();
       },
       error: (err) => {
-        console.error(err);
-        alert('Assignment failed ❌');
+        void this.alerts.error('Assignment failed', this.alerts.messageFrom(err, 'The project could not be assigned.'));
       },
     });
   }

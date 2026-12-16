@@ -1,108 +1,34 @@
-<div class="users">
+<main class="users">
+  <header class="users__header">
+    <div class="users__header-copy"><span class="users__header-icon" aria-hidden="true"><i></i><i></i><i></i></span><div><span class="users__eyebrow">Team directory</span><h1 class="users__title">Users</h1><p class="users__subtitle">Manage accounts, role assignments, and access status across your organization.</p></div></div>
+    <button class="users__add-btn" *ngIf="permission.has('users.create')" [disabled]="subscriptionService.isLimitReached('users')" (click)="openAddUserModal()"><span class="users__add-btn-icon" aria-hidden="true">+</span>Add user</button>
+  </header>
+  @if (subscriptionService.subscription(); as subscription) { <p class="users__limit-note">{{ subscription.usage.users.limit === null ? 'Your subscription includes unlimited users.' : 'Your current subscription allows up to ' + subscription.usage.users.limit + ' users. ' + subscription.usage.users.remaining + ' seats remaining.' }}</p> }
 
-  <!-- HEADER -->
-  <div class="users__header">
-    <div>
-      <span class="users__eyebrow">Team directory</span>
-      <h1 class="users__title">Users Management</h1>
-      <p class="users__subtitle">
-        Manage user accounts, roles, and access status from one clean workspace.
-      </p>
+  <section class="users__metrics" aria-label="User account summary">
+    <article><span class="users__metric-icon total" aria-hidden="true">◎</span><div><small>Total users</small><strong>{{ users().length }}</strong><p>Organization accounts</p></div></article>
+    <article><span class="users__metric-icon active" aria-hidden="true">✓</span><div><small>Active users</small><strong>{{ activeUserCount() }}</strong><p>Can access JervixOne</p></div></article>
+    <article><span class="users__metric-icon inactive" aria-hidden="true">–</span><div><small>Inactive users</small><strong>{{ inactiveUserCount() }}</strong><p>Access currently paused</p></div></article>
+    <article><span class="users__metric-icon roles" aria-hidden="true">◇</span><div><small>Assigned roles</small><strong>{{ roleOptions().length }}</strong><p>Roles in this directory</p></div></article>
+  </section>
+
+  <section class="users__directory">
+    <header class="users__directory-header"><div><span class="users__eyebrow">Account directory</span><h2>Organization users</h2><p>{{ filteredUsers().length }} of {{ users().length }} accounts shown</p></div></header>
+    <div class="users__filters">
+      <label class="users__search-wrap"><span class="users__filter-label">Search users</span><div><i class="users__search-icon" aria-hidden="true"></i><input class="users__search" type="search" [value]="searchQuery()" (input)="updateSearch($event)" placeholder="Name, email, or role" /></div></label>
+      <label><span class="users__filter-label">Role</span><select class="users__select" [value]="roleFilter()" (change)="updateRole($event)"><option value="all">All roles</option>@for (role of roleOptions(); track role) { <option [value]="role">{{ role }}</option> }</select></label>
+      <label><span class="users__filter-label">Account status</span><select class="users__select" [value]="statusFilter()" (change)="updateStatus($event)"><option value="all">All statuses</option><option value="active">Active</option><option value="inactive">Inactive</option></select></label>
+      <button class="users__clear-btn" type="button" [disabled]="!searchQuery() && roleFilter() === 'all' && statusFilter() === 'all'" (click)="clearFilters()">Clear filters</button>
     </div>
 
-    <button
-      class="users__add-btn"
-      *ngIf="permission.has('users.create')"
-      (click)="openAddUserModal()">
-      <span class="users__add-btn-icon" aria-hidden="true">+</span>
-      Add User
-    </button>
-  </div>
-
-  <!-- FILTERS -->
-  <div class="users__filters">
-    <div class="users__search-wrap">
-      <span class="users__search-icon" aria-hidden="true"></span>
-      <input class="users__search" placeholder="Search by name or email..." />
+    <div class="users__table-wrapper">
+      <table class="users__table"><thead><tr><th>User</th><th>Contact</th><th>Assigned role</th><th>Account status</th></tr></thead><tbody>
+        @if (loading()) { @for (row of [1,2,3,4]; track row) { <tr class="users__skeleton-row"><td colspan="4"><span></span></td></tr> } }
+        @else if (filteredUsers().length === 0) { <tr><td colspan="4"><div class="users__empty"><span aria-hidden="true">⌕</span><strong>No matching users</strong><p>Try changing the search, role, or account-status filters.</p><button type="button" (click)="clearFilters()">Clear filters</button></div></td></tr> }
+        @else { @for (user of filteredUsers(); track user._id) { <tr><td data-label="User"><div class="users__person"><span class="users__avatar" aria-hidden="true">{{ initials(user.name) }}</span><span><strong class="users__name">{{ user.name }}</strong><small>User account</small></span></div></td><td data-label="Contact"><a class="users__email" [href]="'mailto:' + user.email">{{ user.email }}</a></td><td data-label="Assigned role"><span class="users__role">{{ user.role.name || 'No role' }}</span></td><td data-label="Account status"><span class="users__status" [class.users__status--active]="user.isActive" [class.users__status--inactive]="!user.isActive"><span class="users__status-dot" aria-hidden="true"></span>{{ user.isActive ? 'Active' : 'Inactive' }}</span></td></tr> } }
+      </tbody></table>
     </div>
+  </section>
 
-    <select class="users__select">
-      <option>All Roles</option>
-    </select>
-
-    <select class="users__select">
-      <option>All Status</option>
-    </select>
-  </div>
-
-  <!-- TABLE -->
-  <div class="users__table-wrapper">
-    <table class="users__table">
-      <thead>
-        <tr>
-          <th>Name</th>
-          <th>Email</th>
-          <th>Role</th>
-          <th>Status</th>
-        </tr>
-      </thead>
-
-      <tbody>
-        @if (users().length === 0) {
-          <tr>
-            <td colspan="4">
-              <div class="users__empty">
-                {{ loading() ? 'Loading users...' : 'No users found' }}
-              </div>
-            </td>
-          </tr>
-        } @else {
-          @for (user of users(); track user._id) {
-            <tr>
-              <td>
-                <div class="users__person">
-                  <span class="users__avatar" aria-hidden="true"></span>
-                  <span class="users__name">{{ user.name }}</span>
-                </div>
-              </td>
-
-              <td>
-                <span class="users__email">{{ user.email }}</span>
-              </td>
-
-              <td>
-                <span class="users__role">
-                  {{ user.role?.name || 'No Role' }}
-                </span>
-              </td>
-
-              <td>
-                <span
-                  class="users__status"
-                  [class.users__status--active]="user.isActive"
-                  [class.users__status--inactive]="!user.isActive">
-                  <span class="users__status-dot" aria-hidden="true"></span>
-                  {{ user.isActive ? 'Active' : 'Inactive' }}
-                </span>
-              </td>
-            </tr>
-          }
-        }
-      </tbody>
-    </table>
-  </div>
-
-  <!-- Add User Popup -->
-  @if (showAddUser()) {
-
-    <app-dynamic-form-modal
-      title="Add User"
-      submitLabel="Add User"
-      [fields]="addUserFields"
-      (save)="onAddUserSubmit($event)"
-      (close)="closeAddUserModal()"
-    />
-
-  }
-
-</div>
+  @if (showAddUser()) { <app-dynamic-form-modal title="Add User" submitLabel="Add User" [fields]="addUserFields" (save)="onAddUserSubmit($event)" (close)="closeAddUserModal()" /> }
+</main>

@@ -1,0 +1,42 @@
+<div class="salary-page">
+  <nav class="breadcrumb"><span>Payroll</span><b>/</b><strong>Salary Components</strong></nav>
+  <header class="page-head">
+    <div><span class="eyebrow">PAYROLL CONFIGURATION</span><h1>Salary Components</h1><p>Configure reusable earnings, deductions and employer contributions used across payroll.</p></div>
+    <div class="head-actions"><button *ngIf="can(permissionKeys.setup)" class="button secondary" [disabled]="settingUp()" (click)="setupDefaults()"><span>&#10022;</span>{{ settingUp() ? 'Setting up...' : 'Setup Default Components' }}</button><button *ngIf="can(permissionKeys.create)" class="button primary" (click)="openCreate()"><span>+</span>Create Component</button></div>
+  </header>
+  <div class="phase-notice"><span>i</span><p><b>Phase 1 statutory notice</b>Statutory components are configuration placeholders. Automated PF, ESI, Professional Tax, and TDS calculations are not available in this phase.</p></div>
+
+  <section class="workspace">
+    <div class="filters">
+      <label class="search"><span>&#9906;</span><input [(ngModel)]="search" (ngModelChange)="searchChanged()" placeholder="Search name, code or description..."></label>
+      <label><small>Category</small><select [(ngModel)]="category" (ngModelChange)="filtersChanged()"><option value="">All categories</option><option value="earning">Earning</option><option value="deduction">Deduction</option><option value="employer_contribution">Employer Contribution</option></select></label>
+      <label><small>Calculation</small><select [(ngModel)]="calculationType" (ngModelChange)="filtersChanged()"><option value="">All types</option><option value="fixed">Fixed</option><option value="percentage">Percentage</option><option value="variable">Variable</option><option value="formula_placeholder">Formula Placeholder</option></select></label>
+      <label><small>Status</small><select [(ngModel)]="status" (ngModelChange)="filtersChanged()"><option value="">All statuses</option><option value="active">Active</option><option value="inactive">Inactive</option></select></label>
+      <label><small>Taxable</small><select [(ngModel)]="isTaxable" (ngModelChange)="filtersChanged()"><option value="">Any</option><option value="true">Yes</option><option value="false">No</option></select></label>
+      <label><small>Attendance</small><select [(ngModel)]="isAttendanceLinked" (ngModelChange)="filtersChanged()"><option value="">Any</option><option value="true">Linked</option><option value="false">Not linked</option></select></label>
+      <button class="clear" type="button" [disabled]="!hasFilters()" (click)="clearFilters()">Clear filters</button>
+    </div>
+
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th (click)="sort('name')">Component <span>{{ sortIcon('name') }}</span></th><th (click)="sort('code')">Code <span>{{ sortIcon('code') }}</span></th><th>Category</th><th>Calculation</th><th>Default Value</th><th>Taxable</th><th>Recurring</th><th>Attendance Linked</th><th>Status</th><th (click)="sort('updatedAt')">Updated On <span>{{ sortIcon('updatedAt') }}</span></th><th class="actions-col">Actions</th></tr></thead>
+        <tbody *ngIf="!loading() && !failed()">
+          <tr *ngFor="let item of items()">
+            <td data-label="Component"><button class="component-name" (click)="openView(item)"><span>{{ item.name.charAt(0) }}</span><div><strong>{{ item.name }}</strong><small>{{ item.isSystemDefined ? 'System defined' : 'Custom component' }}</small></div></button></td>
+            <td data-label="Code"><code>{{ item.code }}</code></td><td data-label="Category"><span [class]="categoryClass(item)">{{ humanize(item.category) }}</span></td>
+            <td data-label="Calculation"><strong class="plain">{{ humanize(item.calculationType) }}</strong><small *ngIf="item.calculationType === 'percentage'" class="sub">Base: {{ humanize(item.percentageBase) }}</small></td>
+            <td data-label="Default Value"><strong class="plain value">{{ value(item) }}</strong></td><td data-label="Taxable"><span class="yesno" [class.yes]="item.isTaxable">{{ item.isTaxable ? 'Yes' : 'No' }}</span></td><td data-label="Recurring"><span class="yesno" [class.yes]="item.isRecurring">{{ item.isRecurring ? 'Yes' : 'No' }}</span></td>
+            <td data-label="Attendance Linked"><span class="attendance" [class.linked]="item.isAttendanceLinked">{{ item.isAttendanceLinked ? humanize(item.attendanceLinkType) : 'No' }}</span></td><td data-label="Status"><app-salary-status-chip [status]="item.status"></app-salary-status-chip></td>
+            <td data-label="Updated On"><span class="date">{{ item.updatedAt | date:'dd MMM yyyy' }}</span><small class="sub">{{ item.updatedAt | date:'shortTime' }}</small></td>
+            <td data-label="Actions"><div class="row-actions"><button title="View" (click)="openView(item)">&#9673;</button><button *ngIf="can(permissionKeys.update)" title="Edit" (click)="openEdit(item)">&#9998;</button><button *ngIf="can(permissionKeys.status)" [title]="item.status === 'active' ? 'Deactivate' : 'Activate'" [disabled]="actionId() === item.id" (click)="toggleStatus(item)">{{ item.status === 'active' ? '&#8856;' : '&#9654;' }}</button></div></td>
+          </tr>
+        </tbody>
+      </table>
+      <div class="skeleton" *ngIf="loading()"><div *ngFor="let row of [1,2,3,4,5,6]"><i></i><i></i><i></i><i></i><i></i></div></div>
+      <div class="state" *ngIf="!loading() && failed()"><span>!</span><h3>Unable to load salary components</h3><p>{{ failed() }}</p><button class="button secondary" (click)="retry()">Try Again</button></div>
+      <div class="state" *ngIf="!loading() && !failed() && !items().length"><span>&#10022;</span><h3>{{ hasFilters() ? 'No components match your filters' : 'No salary components yet' }}</h3><p>{{ hasFilters() ? 'Try adjusting or clearing your filters.' : 'Initialize standard components or create your first reusable payroll component.' }}</p><div><button *ngIf="hasFilters()" class="button secondary" (click)="clearFilters()">Clear Filters</button><button *ngIf="!hasFilters() && can(permissionKeys.setup)" class="button secondary" (click)="setupDefaults()">Setup Defaults</button><button *ngIf="!hasFilters() && can(permissionKeys.create)" class="button primary" (click)="openCreate()">Create Component</button></div></div>
+    </div>
+    <footer class="pagination" *ngIf="!loading() && total()"><span>Showing {{ (page - 1) * limit + 1 }}–{{ Math.min(page * limit, total()) }} of {{ total() }} components</span><label>Rows<select [(ngModel)]="limit" (ngModelChange)="changeLimit()"><option [ngValue]="10">10</option><option [ngValue]="25">25</option><option [ngValue]="50">50</option><option [ngValue]="100">100</option></select></label><div><button [disabled]="page === 1" (click)="previous()">&#8592;</button><b>Page {{ page }} of {{ totalPages() || 1 }}</b><button [disabled]="page >= totalPages()" (click)="next()">&#8594;</button></div></footer>
+  </section>
+</div>
+<app-salary-component-drawer [open]="drawerOpen()" [mode]="drawerMode()" [componentId]="selected()?.id" [seed]="selected()" (closed)="closeDrawer()" (saved)="drawerSaved($event)" (modeChanged)="changeDrawerMode($event)"></app-salary-component-drawer>

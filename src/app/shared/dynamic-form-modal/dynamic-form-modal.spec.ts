@@ -1,19 +1,21 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { DynamicFormModalComponent } from './dynamic-form-modal';
+import { provideNoopAnimations } from '@angular/platform-browser/animations';
 
-import { DynamicFormModal } from './dynamic-form-modal';
-
-describe('DynamicFormModal', () => {
-  let component: DynamicFormModal;
-  let fixture: ComponentFixture<DynamicFormModal>;
+describe('DynamicFormModalComponent', () => {
+  let component: DynamicFormModalComponent;
+  let fixture: ComponentFixture<DynamicFormModalComponent>;
 
   beforeEach(async () => {
     await TestBed.configureTestingModule({
-      imports: [DynamicFormModal]
+      imports: [DynamicFormModalComponent],
+      providers: [provideNoopAnimations()]
     })
     .compileComponents();
 
-    fixture = TestBed.createComponent(DynamicFormModal);
+    fixture = TestBed.createComponent(DynamicFormModalComponent);
     component = fixture.componentInstance;
+    fixture.detectChanges();
     await fixture.whenStable();
   });
 

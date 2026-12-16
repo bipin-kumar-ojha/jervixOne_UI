@@ -17,6 +17,16 @@ function passwordMatchValidator(group: AbstractControl): ValidationErrors | null
   return pw === cpw ? null : { passwordMismatch: true };
 }
 
+function mobileNumberValidator(control: AbstractControl): ValidationErrors | null {
+  const raw = String(control.value ?? '').trim();
+  if (!raw) return null;
+  if (!/^\+?[0-9\s\-()]+$/.test(raw)) {
+    return { invalidMobile: true };
+  }
+  const digits = raw.replace(/\D/g, '');
+  return digits.length >= 7 && digits.length <= 15 ? null : { invalidMobile: true };
+}
+
 @Component({
   selector: 'app-register',
   standalone: true,
@@ -35,6 +45,7 @@ export class Register {
       orgName:         ['', [Validators.required, Validators.minLength(2)]],
       adminName:       ['', [Validators.required, Validators.minLength(2)]],
       adminEmail:      ['', [Validators.required, Validators.email]],
+      adminMobile:     ['', [Validators.required, mobileNumberValidator]],
       password:        ['', [Validators.required, Validators.minLength(8)]],
       confirmPassword: ['', Validators.required],
     },
@@ -63,19 +74,22 @@ export class Register {
     this.errorMessage = '';
     this.successMessage = '';
 
-    const { orgName, adminName, adminEmail, password } = this.form.value;
+    const { orgName, adminName, adminEmail, adminMobile, password } = this.form.value;
+    const normalizedMobile = (adminMobile || '').trim();
 
     this.authService.registerOrganization({
       orgName,
       adminName,
       adminEmail,
+      adminMobile: normalizedMobile,
       adminPassword: password
     }).subscribe({
       next: (res) => {
         this.isLoading = false;
-         sessionStorage.setItem('org_name',   orgName);
+          sessionStorage.setItem('org_name',   orgName);
           sessionStorage.setItem('admin_name', adminName);
           sessionStorage.setItem('activation_email', adminEmail);
+          sessionStorage.setItem('admin_mobile', normalizedMobile);
 
           this.router.navigate(['/auth/onboarding']);
       },

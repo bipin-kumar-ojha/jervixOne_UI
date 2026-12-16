@@ -1,103 +1,137 @@
-<div class="login">
-  <section class="login__stage">
-    <aside class="login__showcase">
-      <div class="login__brand">
-        <div class="login__mark">
-          <img src="/images/logo-white.png" alt="Jervix One" />
-        </div>
-        <div>
-          <strong>Jervix One</strong>
-          <span>Business Operating System</span>
-        </div>
-      </div>
+<div class="auth-page">
+  <div class="auth-page__split">
+    <!-- Left Services Showcase + Frosted Glass Brand Card -->
+    <aside class="auth-page__showcase" aria-label="JervixOne overview">
+      <div class="auth-page__glass-card">
+        <a routerLink="/auth/login" class="auth-page__brand" aria-label="JervixOne">
+          <img
+            src="/images/logo/white-logo.png"
+            alt="JervixOne"
+            class="auth-page__logo"
+          />
+        </a>
 
-      <div class="login__copy">
-        <span class="login__eyebrow">Secure enterprise access</span>
-        <h1>Welcome back to your command workspace.</h1>
-        <p>
-          Sign in to manage teams, approvals, projects, compliance, and the
-          daily decisions that keep your organization moving.
-        </p>
-      </div>
+        <div class="auth-page__hero">
+          <span class="auth-page__welcome">Welcome to</span>
+          <h1>Your Unified Business OS.</h1>
+          <p>
+            We are glad to see you again! Access your teams, approvals,
+            payroll, and organization workflows in one place.
+          </p>
+        </div>
 
-      <div class="login__insight" aria-label="Workspace overview">
-        <div class="insight__top">
-          <span>Today</span>
-          <strong>Operational health</strong>
-        </div>
-        <div class="insight__meter">
-          <span></span>
-        </div>
-        <div class="insight__grid">
-          <div>
-            <strong>98%</strong>
-            <span>Approvals on track</span>
-          </div>
-          <div>
-            <strong>24</strong>
-            <span>Active teams</span>
-          </div>
-          <div>
-            <strong>12</strong>
-            <span>Workflows live</span>
-          </div>
+        <div class="auth-page__showcase-footer">
+          <span>Don’t have an account?</span>
+          <a routerLink="/auth/register">Register</a>
         </div>
       </div>
     </aside>
 
-    <main class="login__form-area">
-      <section class="login__card">
-        <div class="login__card-top">
-          <span>Account access</span>
-          <strong>Secure login</strong>
+    <!-- Right Clean White Form Area -->
+    <main class="auth-page__form-side">
+      <div class="auth-page__form-wrap">
+        <div class="auth-page__mobile-brand">
+          <img
+            src="/images/logo/jervixOne-logo.png"
+            alt="JervixOne"
+            class="auth-page__mobile-logo"
+          />
         </div>
 
-        <div class="login__header">
-          <h2>Sign in</h2>
-          <p>Use your work email and password to continue to Jervix One.</p>
-        </div>
+        <header class="auth-page__header">
+          <h2 id="login-heading">Log In</h2>
+          <p>Log in to continue to your JervixOne workspace</p>
+        </header>
 
-        <div *ngIf="errorMessage" class="login__error">
+        <div *ngIf="errorMessage" class="auth-page__alert auth-page__alert--error" role="alert">
           {{ errorMessage }}
         </div>
 
-        <form [formGroup]="loginForm" (ngSubmit)="onSubmit()" class="login__form">
-          <div class="login__field">
-            <label>Email address</label>
-            <div class="input-wrap">
-              <span class="icon" aria-hidden="true">@</span>
-              <input type="email" formControlName="email" placeholder="you@company.com" />
+        <form [formGroup]="loginForm" (ngSubmit)="onSubmit()" class="auth-page__form" novalidate>
+          <div class="auth-page__field">
+            <label for="login-email">Email Address</label>
+            <div
+              class="auth-page__input-wrap"
+              [class.auth-page__input-wrap--invalid]="hasError('email', 'required') || hasError('email', 'email')"
+            >
+              <input
+                id="login-email"
+                type="email"
+                formControlName="email"
+                placeholder="Enter your email"
+                autocomplete="email"
+              />
             </div>
+            <span *ngIf="hasError('email', 'required')" class="auth-page__field-error">
+              Email address is required
+            </span>
+            <span *ngIf="hasError('email', 'email')" class="auth-page__field-error">
+              Please enter a valid email address
+            </span>
           </div>
 
-          <div class="login__field">
-            <label>Password</label>
-            <div class="input-wrap">
-              <span class="icon" aria-hidden="true">#</span>
-              <input type="password" formControlName="password" placeholder="Enter password" />
+          <div class="auth-page__field">
+            <label for="login-password">Password</label>
+            <div
+              class="auth-page__input-wrap"
+              [class.auth-page__input-wrap--invalid]="hasError('password', 'required')"
+            >
+              <input
+                id="login-password"
+                [type]="showPassword ? 'text' : 'password'"
+                formControlName="password"
+                placeholder="Enter Password"
+                autocomplete="current-password"
+              />
+              <button
+                type="button"
+                class="auth-page__toggle"
+                (click)="togglePasswordVisibility()"
+                [attr.aria-label]="showPassword ? 'Hide password' : 'Show password'"
+                [attr.aria-pressed]="showPassword"
+              >
+                <svg *ngIf="!showPassword" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z" />
+                  <circle cx="12" cy="12" r="3" />
+                </svg>
+                <svg *ngIf="showPassword" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M9.88 9.88a3 3 0 1 0 4.24 4.24" />
+                  <path d="M10.73 5.08A10.43 10.43 0 0 1 12 5c7 0 10 7 10 7a13.16 13.16 0 0 1-1.67 2.68" />
+                  <path d="M6.61 6.61A13.526 13.526 0 0 0 2 12s3 7 10 7a9.74 9.74 0 0 0 5.39-1.61" />
+                  <line x1="2" y1="2" x2="22" y2="22" />
+                </svg>
+              </button>
             </div>
+            <span *ngIf="hasError('password', 'required')" class="auth-page__field-error">
+              Password is required
+            </span>
           </div>
 
-          <div class="login__actions">
-            <label>
+          <div class="auth-page__meta">
+            <label class="auth-page__remember">
               <input type="checkbox" formControlName="remember" />
-              Remember me
+              <span>Remember me</span>
             </label>
-
-            <a href="#">Forgot password?</a>
           </div>
 
-          <button type="submit" [disabled]="loginForm.invalid || loading">
-            <span *ngIf="!loading">Sign in</span>
-            <span *ngIf="loading">Signing in...</span>
+          <button
+            type="submit"
+            class="auth-page__submit"
+            [disabled]="loginForm.invalid || loading"
+          >
+            <span *ngIf="!loading">Log in</span>
+            <span *ngIf="loading" class="auth-page__submit-loading">
+              <span class="auth-page__spinner" aria-hidden="true"></span>
+              Logging in...
+            </span>
           </button>
         </form>
 
-        <div class="login__footer">
+        <div class="auth-page__bottom-note">
           Don’t have an account?
           <a routerLink="/auth/register">Create organization</a>
         </div>
-      </section>
+      </div>
     </main>
-  </section>
+  </div>
 </div>

@@ -1,0 +1,28 @@
+:host { display: block; min-height: 100%; }
+.report-center { min-height: 100%; padding: 28px; background: #f5f7fb; color: #172033; }
+.report-center__header { display: flex; align-items: center; justify-content: space-between; gap: 24px; margin-bottom: 24px; padding: 28px 30px; overflow: hidden; border-radius: 20px; color: #fff; background: linear-gradient(125deg, #202b55, #4657c8); box-shadow: 0 12px 30px rgba(37, 47, 104, .18); }
+.report-center__header h1 { margin: 4px 0 8px; font-size: clamp(1.8rem, 3vw, 2.5rem); }
+.report-center__header p { margin: 0; color: rgba(255, 255, 255, .8); }
+.report-center__eyebrow { text-transform: uppercase; letter-spacing: .13em; font-size: .75rem; font-weight: 800; }
+.report-center__summary { display: grid; min-width: 145px; padding: 16px 20px; border: 1px solid rgba(255, 255, 255, .25); border-radius: 14px; background: rgba(255, 255, 255, .1); }
+.report-center__summary strong { font-size: 1.8rem; line-height: 1; }
+.report-center__summary span { margin-top: 6px; color: rgba(255, 255, 255, .75); font-size: .78rem; }
+.report-center__grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 18px; }
+.report-card { position: relative; display: flex; min-height: 220px; flex-direction: column; padding: 22px; border: 1px solid #e2e7f0; border-radius: 16px; color: inherit; background: #fff; box-shadow: 0 5px 18px rgba(29, 41, 77, .05); text-decoration: none; }
+.report-card--link { cursor: pointer; transition: transform .18s ease, border-color .18s ease, box-shadow .18s ease; }
+.report-card--link:hover { transform: translateY(-3px); border-color: #aeb8ee; box-shadow: 0 12px 28px rgba(48, 61, 137, .12); }
+.report-card--link:focus-visible { outline: 3px solid rgba(70, 87, 200, .3); outline-offset: 3px; }
+.report-card__icon { display: grid; width: 48px; height: 48px; place-items: center; border-radius: 13px; color: #4b5bc8; background: #eef0ff; }
+.report-card__icon svg { width: 25px; height: 25px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.report-card__icon[data-icon='attendance'], .report-card__icon[data-icon='leave'] { color: #168263; background: #e4f7f0; }
+.report-card__icon[data-icon='project'], .report-card__icon[data-icon='task'] { color: #b46124; background: #fff1e5; }
+.report-card__icon[data-icon='support'] { color: #9a4a98; background: #faebfa; }
+.report-card__icon[data-icon='payroll'] { color: #15738e; background: #e5f5fa; }
+.report-card__body { flex: 1; }
+.report-card__body h2 { margin: 17px 0 8px; font-size: 1.05rem; }
+.report-card__body p { margin: 0; color: #737b8c; font-size: .85rem; line-height: 1.55; }
+.report-card__action, .report-card__status { display: flex; align-items: center; align-self: flex-start; gap: 5px; margin-top: 18px; color: #4b5bc8; font-size: .8rem; font-weight: 800; }
+.report-card__action svg { width: 15px; height: 15px; fill: none; stroke: currentColor; stroke-width: 2; }
+.report-card__status { padding: 5px 9px; border-radius: 999px; color: #737b8c; background: #f0f2f6; font-size: .7rem; text-transform: uppercase; letter-spacing: .04em; }
+@media (max-width: 1100px) { .report-center__grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 650px) { .report-center { padding: 16px; } .report-center__header { align-items: stretch; flex-direction: column; padding: 22px; } .report-center__summary { min-width: 0; } .report-center__grid { grid-template-columns: 1fr; } }

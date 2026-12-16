@@ -1,0 +1,73 @@
+<form class="sc-form" [formGroup]="form">
+  <section class="preview">
+    <div><small>LIVE PREVIEW</small><h3>{{ form.controls.name.value || 'Untitled component' }}</h3><code>{{ form.controls.code.value || 'COMPONENT_CODE' }}</code></div>
+    <div class="preview__facts"><span>{{ humanize(form.controls.category.value) }}</span><span>{{ humanize(form.controls.calculationType.value) }}</span><span>{{ form.controls.status.value | titlecase }}</span></div>
+  </section>
+
+  <section class="form-section">
+    <header><span>01</span><div><h3>Basic Information</h3><p>Identity used throughout payroll configuration.</p></div></header>
+    <div class="field-grid">
+      <label><span>Component Name *</span><input formControlName="name" placeholder="e.g. House Rent Allowance"><small class="error">{{ error('name') }}</small></label>
+      <label><span>Component Code *</span><div class="input-lock"><input formControlName="code" (input)="codeInput($event)" placeholder="e.g. HRA"><b *ngIf="isSystemRestricted">&#128274;</b></div><small>The component code is used internally and may be locked after the component is used.</small><small class="error">{{ error('code') }}</small></label>
+      <label class="wide"><span>Description</span><textarea formControlName="description" rows="3" placeholder="Describe when this component is used"></textarea><small>{{ form.controls.description.value.length }}/500</small><small class="error">{{ error('description') }}</small></label>
+    </div>
+  </section>
+
+  <section class="form-section">
+    <header><span>02</span><div><h3>Classification</h3><p>Define the component's payroll role.</p></div></header>
+    <div class="field-grid">
+      <label><span>Category *</span><select formControlName="category"><option value="earning">Earning</option><option value="deduction">Deduction</option><option value="employer_contribution">Employer Contribution</option></select><small>{{ categoryHelp() }}</small></label>
+      <label><span>Calculation Type *</span><select formControlName="calculationType"><option value="fixed">Fixed</option><option value="percentage">Percentage</option><option value="variable">Variable</option><option value="formula_placeholder">Formula Placeholder</option></select></label>
+    </div>
+  </section>
+
+  <section class="form-section">
+    <header><span>03</span><div><h3>Calculation</h3><p>Configure the default value behaviour.</p></div></header>
+    <div *ngIf="form.controls.calculationType.value === 'formula_placeholder'" class="info">This component is a configuration placeholder. Automated statutory calculation is not included in Phase 1.</div>
+    <div class="field-grid" *ngIf="form.controls.calculationType.value !== 'formula_placeholder'">
+      <label *ngIf="form.controls.calculationType.value !== 'percentage'"><span>Default Value</span><div class="money"><b>&#8377;</b><input type="number" min="0" formControlName="defaultValue"></div><small *ngIf="form.controls.calculationType.value === 'variable'">The final amount may be entered during payroll processing.</small><small class="error">{{ error('defaultValue') }}</small></label>
+      <ng-container *ngIf="form.controls.calculationType.value === 'percentage'">
+        <label><span>Percentage *</span><div class="money"><input type="number" min="0.01" max="100" formControlName="percentage"><b>%</b></div><small class="error">{{ error('percentage') }}</small></label>
+        <label><span>Percentage Base *</span><select formControlName="percentageBase"><option value="none">Select base</option><option value="basic">Basic</option><option value="gross">Gross</option><option value="ctc">CTC</option><option value="custom">Custom</option></select><small class="error">{{ error('percentageBase') }}</small></label>
+        <label class="wide" *ngIf="form.controls.percentageBase.value === 'custom'"><span>Custom Base Components *</span><select multiple formControlName="customBaseComponentCodes"><option *ngFor="let option of filteredOptions" [value]="option.code">{{ option.name }} ({{ option.code }})</option></select><small>Hold Ctrl/Cmd to select multiple components.</small><small class="error">{{ error('customBaseComponentCodes') }}</small></label>
+      </ng-container>
+    </div>
+  </section>
+
+  <section class="form-section">
+    <header><span>04</span><div><h3>Payroll Behaviour</h3><p>Control how this component affects totals.</p></div></header>
+    <div class="toggle-grid">
+      <label><input type="checkbox" formControlName="affectsGross"><i></i><span><b>Affects Gross</b><small>Included in gross earnings</small></span></label>
+      <label><input type="checkbox" formControlName="affectsNetPay"><i></i><span><b>Affects Net Pay</b><small>Impacts take-home amount</small></span></label>
+      <label><input type="checkbox" formControlName="affectsCTC"><i></i><span><b>Affects CTC</b><small>Included in company cost</small></span></label>
+      <label><input type="checkbox" formControlName="isRecurring"><i></i><span><b>Recurring</b><small>Repeats each pay cycle</small></span></label>
+      <label><input type="checkbox" formControlName="isProratable"><i></i><span><b>Proratable</b><small>Adjusts for partial periods</small></span></label>
+      <label><input type="checkbox" formControlName="isVisibleOnPayslip"><i></i><span><b>Visible on Payslip</b><small>Shown to employees</small></span></label>
+      <label><input type="checkbox" formControlName="isTaxable"><i></i><span><b>Taxable</b><small>Included in taxable income</small></span></label>
+    </div>
+    <p class="helper" *ngIf="form.controls.category.value === 'employer_contribution'">Employer contributions increase company cost but do not reduce the employee's net salary.</p>
+  </section>
+
+  <section class="form-section">
+    <header><span>05</span><div><h3>Statutory Settings</h3><p>Classify compliance-related placeholders.</p></div></header>
+    <label class="toggle-line"><input type="checkbox" formControlName="isStatutory"><i></i><span><b>Statutory Component</b><small>Mark as a statutory configuration</small></span></label>
+    <label *ngIf="form.controls.isStatutory.value"><span>Statutory Type *</span><select formControlName="statutoryType"><option value="none">Select type</option><option value="pf">PF</option><option value="esi">ESI</option><option value="professional_tax">Professional Tax</option><option value="tds">TDS</option><option value="gratuity">Gratuity</option><option value="bonus">Bonus</option><option value="other">Other</option></select><small class="error">{{ error('statutoryType') }}</small></label>
+    <div *ngIf="form.controls.isStatutory.value" class="warning">PF, ESI, Professional Tax and TDS are configuration placeholders in Phase 1 and should not be presented as fully automated statutory compliance.</div>
+  </section>
+
+  <section class="form-section">
+    <header><span>06</span><div><h3>Attendance Integration</h3><p>Connect future attendance-based payroll behaviour.</p></div></header>
+    <label class="toggle-line"><input type="checkbox" formControlName="isAttendanceLinked"><i></i><span><b>Attendance Linked</b><small>Use attendance data in future payroll processing</small></span></label>
+    <label *ngIf="form.controls.isAttendanceLinked.value"><span>Attendance Link Type *</span><select formControlName="attendanceLinkType"><option value="none">Select link type</option><option value="loss_of_pay">Loss of Pay</option><option value="late_deduction">Late Deduction</option><option value="overtime">Overtime</option><option value="absent_deduction">Absent Deduction</option><option value="short_hours">Short Hours</option></select><small>{{ attendanceHelp() }}</small><small class="error">{{ error('attendanceLinkType') }}</small></label>
+  </section>
+
+  <section class="form-section">
+    <header><span>07</span><div><h3>Display &amp; Status</h3><p>Choose ordering and initial availability.</p></div></header>
+    <div class="field-grid"><label><span>Display Order</span><input type="number" min="0" step="1" formControlName="displayOrder"><small class="error">{{ error('displayOrder') }}</small></label><label><span>Status</span><select formControlName="status"><option value="active">Active</option><option value="inactive">Inactive</option></select></label></div>
+  </section>
+
+  <section class="form-section audit" *ngIf="readonly() && component() as item">
+    <header><span>08</span><div><h3>Audit Information</h3><p>Lifecycle and ownership details.</p></div></header>
+    <dl><div><dt>Created By</dt><dd>{{ item.createdBy || 'System' }}</dd></div><div><dt>Created On</dt><dd>{{ item.createdAt | date:'medium' }}</dd></div><div><dt>Updated By</dt><dd>{{ item.updatedBy || 'System' }}</dd></div><div><dt>Updated On</dt><dd>{{ item.updatedAt | date:'medium' }}</dd></div><div><dt>System Defined</dt><dd>{{ item.isSystemDefined ? 'Yes' : 'No' }}</dd></div><div><dt>Editable</dt><dd>{{ item.isEditable ? 'Yes' : 'No' }}</dd></div><div *ngIf="item.deactivationReason"><dt>Deactivation Reason</dt><dd>{{ item.deactivationReason }}</dd></div></dl>
+  </section>
+</form>

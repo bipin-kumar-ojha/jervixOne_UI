@@ -15,12 +15,14 @@
         *ngIf="canCreateEmployee()"
         class="btn-primary"
         type="button"
+        [disabled]="subscriptionService.isLimitReached('employees')"
         (click)="openAddEmployeeModal()"
       >
         <span aria-hidden="true">+</span>
         Add Employee
       </button>
     </div>
+    @if (subscriptionService.subscription(); as subscription) { <p class="employees__limit-note">{{ subscription.usage.employees.limit === null ? 'Your subscription includes unlimited employees.' : 'Your current subscription allows up to ' + subscription.usage.employees.limit + ' employees. ' + subscription.usage.employees.remaining + ' spaces remaining.' }}</p> }
 
     <div class="employees__stats" aria-label="Employee summary">
       <div class="stat stat--team">
@@ -51,25 +53,33 @@
     <div class="employees__filters" aria-label="Employee filters">
       <label>
         <span>Search</span>
-        <input type="text" placeholder="Search employees..." />
+        <input [(ngModel)]="search" (keyup.enter)="loadEmployees()" type="search" placeholder="Search employees..." />
       </label>
 
       <label>
         <span>Department</span>
-        <select>
-          <option>All Departments</option>
-          <option>Engineering</option>
-          <option>Product</option>
-          <option>Design</option>
+        <select [(ngModel)]="departmentFilter" (change)="loadEmployees()">
+          <option value="">All Departments</option>
+          @for (department of departments(); track department._id) {<option [value]="department._id">{{ department.name }}</option>}
         </select>
       </label>
 
       <label>
         <span>Status</span>
-        <select>
-          <option>All Status</option>
-          <option>Active</option>
-          <option>Inactive</option>
+        <select [(ngModel)]="statusFilter" (change)="loadEmployees()">
+          <option value="">All Status</option>
+          <option value="active">Active</option>
+          <option value="inactive">Inactive</option>
+        </select>
+      </label>
+
+      <label>
+        <span>Payroll status</span>
+        <select [(ngModel)]="salaryStatusFilter" (change)="loadEmployees()">
+          <option value="">All payroll statuses</option>
+          <option value="not_assigned">Not assigned</option>
+          <option value="active">Active</option>
+          <option value="on_hold">On hold</option>
         </select>
       </label>
     </div>
@@ -99,7 +109,8 @@
             [employee]="emp"
             [departmentName]="getDepartmentName(emp.department)"
             [designationName]="getDesignationName(emp.designation)"
-            (delete)="deleteEmployee(emp._id)"
+            [canUpdateStatus]="canUpdateStatus()"
+            (statusChange)="changeEmployeeStatus(emp)"
           />
         }
       </div>

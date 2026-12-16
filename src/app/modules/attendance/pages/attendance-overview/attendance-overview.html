@@ -4,6 +4,7 @@
     <div class="header-actions">
       <span class="today">{{ today | date: 'EEEE, d MMM y' }}</span>
       @if (can('attendance.export')) { <button class="btn btn--secondary" type="button" (click)="exportRecords()">Export</button> }
+      @if (can('attendance.settings.view') || can('attendance.settings.update')) { <a class="btn btn--secondary" routerLink="settings">Settings</a> }
       @if (can('attendance.view_own')) { <a class="btn btn--primary" routerLink="my">View My Attendance</a> }
     </div>
   </header>
@@ -11,6 +12,32 @@
   @if (error()) { <div class="error-state"><span>!</span><div><strong>Unable to show attendance</strong><p>{{ error() }}</p></div><button type="button" (click)="loadData()">Retry</button></div> }
   @if (notice(); as message) { <div class="error-state" [class.success-state]="message.type === 'success'"><span>{{ message.type === 'success' ? '✓' : '!' }}</span><div><strong>{{ message.type === 'success' ? 'Attendance request submitted' : 'Attendance update failed' }}</strong><p>{{ message.message }}</p></div><button type="button" (click)="notice.set(null)">Dismiss</button></div> }
 
+  <div class="section-heading"><div><span class="eyebrow">Attendance channels</span><h2>Manage attendance</h2></div><p>Choose how you want to view, import, or add attendance.</p></div>
+  <section class="attendance-channels" aria-label="Attendance options">
+    <a routerLink="portal">
+      <span class="channel-icon channel-icon--portal">
+        <svg viewBox="0 0 24 24"><path d="M4 4h16v16H4Z"/><path d="M8 9h8M8 13h5"/><path d="m15 17 2 2 4-4"/></svg>
+      </span>
+      <span><small>Employee self-service</small><strong>Portal</strong><em>Check in, view hours and request corrections</em></span>
+      <b>Open <svg viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"/></svg></b>
+    </a>
+    @if (can('attendance.biometric.import')) { <a routerLink="biometric-import">
+      <span class="channel-icon channel-icon--biometric">
+        <svg viewBox="0 0 24 24"><path d="M8 3H5a2 2 0 0 0-2 2v3M16 3h3a2 2 0 0 1 2 2v3M8 21H5a2 2 0 0 1-2-2v-3M16 21h3a2 2 0 0 0 2-2v-3"/><path d="M9 8v2m6-2v2M8 15s1.5 2 4 2 4-2 4-2"/></svg>
+      </span>
+      <span><small>Bulk attendance</small><strong>Biometric CSV Import</strong><em>Upload and validate device attendance logs</em></span>
+      <b>Import <svg viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"/></svg></b>
+    </a> }
+    @if (can('attendance.manual.create')) { <a routerLink="manual">
+      <span class="channel-icon channel-icon--manual">
+        <svg viewBox="0 0 24 24"><path d="M5 4h14v17H5Z"/><path d="M9 2h6v4H9Z"/><path d="m9 13 2 2 4-4"/></svg>
+      </span>
+      <span><small>Admin entry</small><strong>Manual Attendance</strong><em>Add or correct an employee attendance record</em></span>
+      <b>Add record <svg viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"/></svg></b>
+    </a> }
+  </section>
+
+  <div class="section-heading summary-heading"><div><span class="eyebrow">Today at a glance</span><h2>Workforce summary</h2></div><p>Organization-wide totals from the attendance service.</p></div>
   <section class="summary-grid" aria-label="Attendance summary">
     @for (card of summaryCards(); track card.label; let index = $index) {
       <article class="summary-card" [style.--order]="index">
@@ -23,7 +50,7 @@
   <section class="table-card">
     <div class="table-heading"><div><h2>Today’s attendance</h2><p>{{ totalRecords() }} matching records</p></div><button class="mobile-filter" type="button" (click)="filtersOpen.set(!filtersOpen())">Filters</button></div>
     <form class="filters" [class.filters--open]="filtersOpen()" [formGroup]="filterForm">
-      <label class="search"><span class="sr-only">Search employee</span><input formControlName="search" placeholder="Search employee or ID" /></label>
+      <label class="search"><span>Employee</span><input formControlName="search" placeholder="Search name or employee ID" /></label>
       <label><span>Date</span><input type="date" formControlName="date" /></label>
       <label><span>Department</span><select formControlName="department"><option value="">All</option>@for (item of departments(); track item.id) { <option [value]="item.id">{{ item.label }}</option> }</select></label>
       <label><span>Team</span><select formControlName="team"><option value="">All</option>@for (item of teams(); track item.id) { <option [value]="item.id">{{ item.label }}</option> }</select></label>
@@ -45,7 +72,7 @@
           <td>{{ record.checkIn ? (record.checkIn | date: 'h:mm a') : '—' }}</td><td>{{ record.checkOut ? (record.checkOut | date: 'h:mm a') : '—' }}</td>
           <td>{{ formatMinutes(record.breakMinutes) }}</td><td>{{ formatMinutes(record.workingMinutes) }}</td><td><span class="mode">{{ record.workMode }}</span></td>
           <td><span class="status" [attr.data-status]="record.status">{{ record.status }}</span>@if (pendingFor(record)) { <span class="status" data-status="Pending">Pending Approval</span><small class="cell-sub">Requested: {{ pendingFor(record)?.requestedAttendance }}</small> }</td>
-          <td><div class="row-actions"><button type="button" (click)="openDetails(record)">View</button>@if (can('attendance.request_correction')) { @if (pendingFor(record)) { <span>Request pending</span> } @else { <a routerLink="corrections">Request Correction</a> } }@if (can('attendance.edit')) { <button type="button" (click)="openEdit(record)">Edit</button> }</div></td>
+          <td><div class="row-actions"><button type="button" (click)="openDetails(record)">View</button>@if (pendingFor(record); as correction) { @if (can('attendance.approve_correction')) { <a routerLink="corrections" [queryParams]="{ scope: 'pending', requestId: correction.id }">Review request</a> } @else { <span>Request pending</span> } } @else if (can('attendance.request_correction')) { <a routerLink="corrections">Request Correction</a> }@if (can('attendance.manual.update')) { <button type="button" (click)="openEdit(record)">Manual edit</button> }@if (record.approvalStatus === 'pending' && can('attendance.approve')) { <button type="button" (click)="approve(record)">Approve</button> }@if (record.approvalStatus === 'pending' && can('attendance.reject')) { <button type="button" (click)="reject(record)">Reject</button> }</div></td>
         </tr> }</tbody></table></div>
       <footer class="pagination"><span>Page {{ currentPage() }} of {{ totalPages() }}</span><div><button type="button" [disabled]="currentPage() === 1" (click)="setPage(currentPage()-1)">Previous</button><button type="button" [disabled]="currentPage() === totalPages()" (click)="setPage(currentPage()+1)">Next</button></div></footer>
     }
@@ -56,10 +83,10 @@
   <div class="drawer-backdrop" (click)="closeDetails()"><aside class="detail-drawer" (click)="$event.stopPropagation()" aria-label="Attendance details">
     <header><div><span class="eyebrow">Attendance details</span><h2>{{ record.employeeName }}</h2><p>{{ record.employeeCode }} · {{ record.department }}</p></div><button type="button" (click)="closeDetails()" aria-label="Close">×</button></header>
     <div class="detail-profile"><span>{{ initials(record.employeeName) }}</span><div><strong>{{ record.date | date: 'EEEE, d MMMM y' }}</strong><small>{{ record.team }} · {{ record.workMode }}</small></div><em class="status" [attr.data-status]="record.status">{{ record.status }}</em>@if (pendingFor(record)) { <em class="status" data-status="Pending">Pending Approval</em> }</div>
-    @if (pendingFor(record); as correction) { <section class="detail-section"><h3>Requested correction</h3><p>Current approved values <strong>{{ correction.currentAttendance }}</strong></p><p>Requested values <strong>{{ correction.requestedAttendance }}</strong></p><p>Reason <strong>{{ correction.reason }}</strong></p></section> }
+    @if (pendingFor(record); as correction) { <section class="detail-section"><h3>Requested correction</h3><div class="correction-values"><p class="correction-row"><span>Current approved values</span><strong>{{ correction.currentAttendance }}</strong></p><p class="correction-row"><span>Requested values</span><strong>{{ correction.requestedAttendance }}</strong></p><p class="correction-row"><span>Reason</span><strong>{{ correction.reason }}</strong></p></div>@if (can('attendance.approve_correction')) { <a class="review-correction" routerLink="corrections" [queryParams]="{ scope: 'pending', requestId: correction.id }" (click)="closeDetails()">Review and approve request</a> }</section> }
     <div class="detail-grid"><div><span>Check in</span><strong>{{ record.checkIn ? (record.checkIn | date: 'h:mm a') : '—' }}</strong></div><div><span>Check out</span><strong>{{ record.checkOut ? (record.checkOut | date: 'h:mm a') : '—' }}</strong></div><div><span>Working time</span><strong>{{ formatMinutes(record.workingMinutes) }}</strong></div><div><span>Total break</span><strong>{{ formatMinutes(record.breakMinutes) }}</strong></div><div><span>Punctuality</span><strong>{{ record.punctuality }}</strong></div><div><span>Manual update</span><strong>{{ record.isManualUpdate ? 'Yes' : 'No' }}</strong></div></div>
     <section class="detail-section"><h3>Break sessions</h3>@if (record.breaks.length) { @for (item of record.breaks; track item.id) { <p>{{ item.startedAt | date: 'h:mm a' }} – {{ item.endedAt ? (item.endedAt | date: 'h:mm a') : 'Active' }} <strong>{{ formatMinutes(item.durationMinutes) }}</strong></p> } } @else { <p>No breaks recorded.</p> }</section>
-    <section class="detail-section"><h3>Activity information</h3><p>Device <strong>{{ record.device }}</strong></p><p>IP address <strong>{{ record.ipAddress }}</strong></p><p>Updated by <strong>{{ record.updatedBy }}</strong></p><p>Notes <strong>{{ record.notes || 'No notes' }}</strong></p></section>
+    <section class="detail-section"><h3>Activity information</h3><div class="correction-values"><p class="activity-row"><span>Device</span><strong>{{ record.device }}</strong></p><p class="activity-row"><span>IP address</span><strong>{{ record.ipAddress }}</strong></p><p class="activity-row"><span>Updated by</span><strong>{{ record.updatedBy }}</strong></p><p class="activity-row"><span>Notes</span><strong>{{ record.notes || 'No notes' }}</strong></p></div></section>
   </aside></div>
 }
 

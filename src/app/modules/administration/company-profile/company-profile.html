@@ -1,0 +1,189 @@
+<main class="company-profile">
+  <header class="page-header">
+    <div><div class="eyebrow">Administration / Company Profile</div><h1>Company Profile</h1><p>View your organization’s identity, business information and subscription details.</p></div>
+    <div class="header-actions">
+      <button class="button button--secondary" type="button" [disabled]="loading" (click)="loadOrganization()">Refresh</button>
+      <button class="button button--primary" type="button" (click)="openProfileEdit()">
+        <svg viewBox="0 0 24 24"><path d="M12 20h9" /><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L8 18l-4 1 1-4Z" /></svg>Update details
+      </button>
+    </div>
+  </header>
+
+  @if (error) { <div class="profile-message profile-message--error">{{ error }} <button type="button" (click)="loadOrganization()">Retry</button></div> }
+
+  @if (loading) {
+    <section class="hero-card profile-skeleton"></section>
+    <div class="content-grid"><div class="profile-card profile-skeleton profile-skeleton--large"></div><div class="profile-card profile-skeleton profile-skeleton--large"></div></div>
+  } @else if (organization; as org) {
+    <section class="hero-card">
+      <div class="hero-card__glow"></div>
+      <div class="brand-block">
+        @if (org.logoUrl) { <img class="company-logo company-logo--image" [src]="org.logoUrl" [alt]="displayName + ' logo'" /> }
+        @else { <div class="company-logo" [attr.aria-label]="displayName + ' logo placeholder'"><span>{{ initials }}</span></div> }
+        <label class="logo-action"><span>Change logo</span><input type="file" accept="image/png,image/jpeg,image/svg+xml" (change)="uploadLogo($event)" /></label>
+      </div>
+      <div class="company-intro">
+        <div class="company-intro__title-row"><h2>{{ legalName }}</h2>@if (org.isVerified) { <span class="verified-badge">✓ Verified</span> }</div>
+        <p>{{ org.description || 'Add a company description to help employees understand your organization.' }}</p>
+        <div class="company-meta">
+          <span>{{ org.industry || 'Industry not provided' }}</span>
+          <span>{{ locationLabel }}</span>
+          <span>{{ org.website || 'Website not provided' }}</span>
+        </div>
+      </div>
+      <div class="profile-score">
+        <div class="profile-score__ring" [style.background]="'radial-gradient(closest-side, white 77%, transparent 79% 99%), conic-gradient(#3b63f4 ' + profileStrength + '%, #e7ebf4 0)'"><strong>{{ profileStrength }}%</strong></div>
+        <div><span>Profile strength</span><strong>{{ profileStrengthLabel }}</strong><small>Complete company, legal, brand and location details to reach 100%.</small></div>
+      </div>
+    </section>
+
+    <div class="content-grid">
+      <div class="content-main">
+        <section class="profile-card">
+          <div class="card-heading"><div class="card-icon card-icon--blue">▦</div><div><h3>Organization information</h3><p>Identity returned by the organization service</p></div><span class="edit-indicator">Live data</span></div>
+          <div class="detail-grid">
+            <div class="detail-item detail-item--wide"><span>Legal company name</span><strong>{{ legalName }}</strong></div>
+            <div class="detail-item"><span>Display name</span><strong>{{ displayName }}</strong></div>
+            <div class="detail-item"><span>Organization code</span><strong>{{ value(org.orgCode) }}</strong></div>
+            <div class="detail-item"><span>Industry</span><strong>{{ value(org.industry) }}</strong></div>
+            <div class="detail-item"><span>Company size</span><strong>{{ value(org.companySize) }}</strong></div>
+            <div class="detail-item"><span>Founded year</span><strong>{{ value(org.foundedYear) }}</strong></div>
+            <div class="detail-item"><span>Verified</span><strong>{{ org.isVerified ? 'Yes' : 'No' }}</strong></div>
+            <div class="detail-item detail-item--wide"><span>About company</span><strong class="detail-item__long">{{ value(org.description) }}</strong></div>
+          </div>
+        </section>
+
+        <section class="profile-card">
+          <div class="card-heading"><div class="card-icon card-icon--violet">✉</div><div><h3>Contact &amp; digital presence</h3><p>How people can connect with your company</p></div></div>
+          <div class="detail-grid">
+            <div class="detail-item"><span>Business email</span><strong>{{ value(org.businessEmail) }}</strong></div>
+            <div class="detail-item"><span>Phone number</span><strong>{{ value(org.phone) }}</strong></div>
+            <div class="detail-item"><span>Website</span><strong>{{ value(org.website) }}</strong></div>
+            <div class="detail-item"><span>LinkedIn</span><strong>{{ value(org.linkedIn) }}</strong></div>
+          </div>
+        </section>
+
+        <section class="profile-card">
+          <div class="card-heading"><div class="card-icon card-icon--orange">✓</div><div><h3>Legal &amp; registration</h3><p>Official registration and tax information</p></div><span class="privacy-label">Admin only</span></div>
+          <div class="detail-grid">
+            <div class="detail-item"><span>Registration number</span><strong>{{ value(org.registrationNumber) }}</strong></div>
+            <div class="detail-item"><span>GST identification number</span><strong>{{ value(org.gstNumber) }}</strong></div>
+            <div class="detail-item"><span>PAN</span><strong>{{ value(org.panNumber) }}</strong></div>
+            <div class="detail-item"><span>Legal structure</span><strong>{{ value(org.legalStructure) }}</strong></div>
+          </div>
+        </section>
+
+        <section class="profile-card">
+          <div class="card-heading"><div class="card-icon card-icon--blue">◇</div><div><h3>Subscription</h3><p>Current organization plan and lifecycle</p></div></div>
+          <div class="detail-grid">
+            <div class="detail-item"><span>Plan</span><strong>{{ value(org.plan) }}</strong></div>
+            <div class="detail-item"><span>Status</span><strong class="status-value" [attr.data-status]="org.subscriptionStatus">{{ value(org.subscriptionStatus) }}</strong></div>
+            <div class="detail-item"><span>Expires on</span><strong>{{ formatDate(org.subscriptionExpiresAt) }}</strong></div>
+            <div class="detail-item"><span>Created on</span><strong>{{ formatDate(org.createdAt) }}</strong></div>
+          </div>
+        </section>
+      </div>
+
+      <aside class="content-side">
+        <section class="profile-card address-card">
+          <div class="card-heading"><div class="card-icon card-icon--green">⌖</div><div><h3>Head office</h3><p>Primary business address</p></div></div>
+          <div class="map-visual"><div class="map-visual__road map-visual__road--one"></div><div class="map-visual__road map-visual__road--two"></div><span class="map-pin">⌖</span></div>
+          <address>
+            <strong>{{ primaryLocation?.name || displayName }}</strong>
+            @for (line of addressLines; track line) { {{ line }}<br /> }
+            @if (!addressLines.length) { Address not provided }
+          </address>
+          <button class="text-button" type="button" (click)="openLocation(primaryLocation)">Edit address and locations</button>
+        </section>
+
+        <section class="profile-card">
+          <div class="card-heading"><div class="card-icon card-icon--green">⌖</div><div><h3>Office locations</h3><p>{{ org.locations?.length || 0 }} configured</p></div></div>
+          <div class="location-list">
+            @for (location of org.locations || []; track location.id) {
+              <article><span>{{ location.name.slice(0, 1).toUpperCase() }}</span><div><strong>{{ location.name }}</strong><small>{{ locationAddress(location) }}</small></div><div class="location-actions">@if (location.isHeadOffice) { <em>Head office</em> }<button type="button" (click)="openLocation(location)">Edit</button><button type="button" (click)="deleteLocation(location)">Delete</button></div></article>
+            } @empty { <div class="empty-detail">No office locations returned by the backend.</div> }
+          </div>
+          <button class="text-button" type="button" (click)="openLocation()">Add location</button>
+        </section>
+
+        <section class="profile-card brand-card">
+          <div class="card-heading"><div class="card-icon card-icon--pink">✦</div><div><h3>Brand kit</h3><p>Your visual identity</p></div></div>
+          <div class="brand-preview"><div class="brand-preview__logo">{{ initials.slice(0, 1) }}</div><div><strong>{{ org.logoUrl ? 'Primary logo configured' : 'Logo not configured' }}</strong><small>PNG, JPG or SVG</small></div><button class="icon-button" type="button" title="Edit branding" (click)="openBranding()">✎</button></div>
+          <div class="color-palette">
+            <div><span [style.--swatch]="org.primaryColor || '#2457F5'"></span><small>Primary<br /><b>{{ org.primaryColor || '#2457F5' }}</b></small></div>
+            <div><span [style.--swatch]="org.darkColor || '#14213D'"></span><small>Dark<br /><b>{{ org.darkColor || '#14213D' }}</b></small></div>
+            <div><span [style.--swatch]="org.lightColor || '#F5F7FF'"></span><small>Light<br /><b>{{ org.lightColor || '#F5F7FF' }}</b></small></div>
+          </div>
+        </section>
+      </aside>
+    </div>
+  } @else {
+    <section class="profile-card empty-profile"><h2>No organization found</h2><p>Your account is not linked to an organization.</p></section>
+  }
+
+  @if (dialog === 'profile') {
+    <div class="company-modal-backdrop" (click)="closeDialog()"><section class="company-modal company-modal--large" role="dialog" aria-modal="true" aria-labelledby="company-edit-title" (click)="$event.stopPropagation()">
+      <header><div><h2 id="company-edit-title">Update company details</h2><p>Maintain your company, contact and legal information.</p></div><button type="button" aria-label="Close" (click)="closeDialog()">×</button></header>
+      <form [formGroup]="profileForm" (ngSubmit)="saveProfile()">
+        <h3>Company information</h3>
+        <div class="modal-form-grid">
+          <label class="field field--wide"><span>Organization name</span><input formControlName="name" /></label>
+          <label class="field"><span>Display name</span><input formControlName="displayName" /></label>
+          <label class="field"><span>Legal name</span><input formControlName="legalName" /></label>
+          <label class="field"><span>Industry</span><input formControlName="industry" /></label>
+          <label class="field"><span>Company size</span><select formControlName="companySize"><option value="">Select size</option><option value="1-10">1–10</option><option value="11-50">11–50</option><option value="51-200">51–200</option><option value="201-500">201–500</option><option value="501-1000">501–1,000</option><option value="1001-5000">1,001–5,000</option><option value="5000+">5,000+</option></select></label>
+          <label class="field"><span>Founded year</span><input type="number" min="1800" max="2100" formControlName="foundedYear" /></label>
+          <label class="field field--wide"><span>About company</span><textarea rows="4" formControlName="description"></textarea></label>
+        </div>
+        <h3>Contact and digital presence</h3>
+        <div class="modal-form-grid">
+          <label class="field"><span>Business email</span><input type="email" formControlName="businessEmail" /></label>
+          <label class="field"><span>Phone</span><input formControlName="phone" /></label>
+          <label class="field"><span>Website</span><input placeholder="https://example.com" formControlName="website" /></label>
+          <label class="field"><span>LinkedIn</span><input placeholder="https://linkedin.com/company/..." formControlName="linkedIn" /></label>
+        </div>
+        <h3>Legal information</h3>
+        <div class="modal-form-grid">
+          <label class="field"><span>Registration number</span><input formControlName="registrationNumber" /></label>
+          <label class="field"><span>GST number</span><input formControlName="gstNumber" /></label>
+          <label class="field"><span>PAN</span><input formControlName="panNumber" /></label>
+          <label class="field"><span>Legal structure</span><input formControlName="legalStructure" /></label>
+        </div>
+        @if (profileFormError) { <div class="modal-validation-error" role="alert">{{ profileFormError }}</div> }
+        <footer><button class="button button--secondary" type="button" (click)="closeDialog()">Cancel</button><button class="button button--primary" type="submit" [disabled]="saving">{{ saving ? 'Saving…' : 'Save changes' }}</button></footer>
+      </form>
+    </section></div>
+  }
+
+  @if (dialog === 'location') {
+    <div class="company-modal-backdrop" (click)="closeDialog()"><section class="company-modal" role="dialog" aria-modal="true" (click)="$event.stopPropagation()">
+      <header><div><h2>{{ editingLocation ? 'Edit location' : 'Add office location' }}</h2><p>Configure an organization workplace address.</p></div><button type="button" (click)="closeDialog()">×</button></header>
+      <form [formGroup]="locationForm" (ngSubmit)="saveLocation()"><div class="modal-form-grid">
+        <label class="field"><span>Location name</span><input formControlName="name" /></label>
+        <label class="field"><span>Location code</span><input formControlName="code" /></label>
+        <label class="field field--wide"><span>Address line 1</span><input formControlName="addressLine1" /></label>
+        <label class="field field--wide"><span>Address line 2</span><input formControlName="addressLine2" /></label>
+        <label class="field"><span>City</span><input formControlName="city" /></label>
+        <label class="field"><span>State</span><input formControlName="state" /></label>
+        <label class="field"><span>Postal code</span><input formControlName="postalCode" /></label>
+        <label class="field"><span>Country</span><input formControlName="country" /></label>
+        <label class="field"><span>Phone</span><input formControlName="phone" /></label>
+        <label class="field"><span>Email</span><input type="email" formControlName="email" /></label>
+        <label class="field"><span>Timezone</span><input formControlName="timezone" /></label>
+        <label class="field"><span>Status</span><select formControlName="status"><option value="active">Active</option><option value="inactive">Inactive</option></select></label>
+        <label class="modal-check field--wide"><input type="checkbox" formControlName="isHeadOffice" /><span>Set as head office</span></label>
+      </div><footer><button class="button button--secondary" type="button" (click)="closeDialog()">Cancel</button><button class="button button--primary" [disabled]="saving || locationForm.invalid">{{ saving ? 'Saving…' : 'Save location' }}</button></footer></form>
+    </section></div>
+  }
+
+  @if (dialog === 'branding') {
+    <div class="company-modal-backdrop" (click)="closeDialog()"><section class="company-modal company-modal--small" role="dialog" aria-modal="true" (click)="$event.stopPropagation()">
+      <header><div><h2>Brand colors</h2><p>Set colors used across your organization experience.</p></div><button type="button" (click)="closeDialog()">×</button></header>
+      <form [formGroup]="brandingForm" (ngSubmit)="saveBranding()"><div class="modal-form-grid">
+        <label class="field"><span>Primary color</span><input formControlName="primaryColor" /></label>
+        <label class="field"><span>Dark color</span><input formControlName="darkColor" /></label>
+        <label class="field field--wide"><span>Light color</span><input formControlName="lightColor" /></label>
+      </div><footer><button class="button button--secondary" type="button" (click)="closeDialog()">Cancel</button><button class="button button--primary" [disabled]="saving || brandingForm.invalid">Save branding</button></footer></form>
+    </section></div>
+  }
+</main>

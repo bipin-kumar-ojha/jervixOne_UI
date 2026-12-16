@@ -1,0 +1,160 @@
+<main class="payslip-page">
+  <header class="page-header">
+    <div>
+      <div class="eyebrow">Organization / Payslip</div>
+      <h1>My Payslip</h1>
+      <p>View your salary details, deductions and payment history.</p>
+    </div>
+    <div class="header-actions">
+      <label class="period-select">
+        <svg viewBox="0 0 24 24"><path d="M6 2v4m12-4v4M3 9h18M5 4h14a2 2 0 0 1 2 2v15H3V6a2 2 0 0 1 2-2Z" /></svg>
+        <select>
+          <option>July 2026</option>
+          <option>June 2026</option>
+          <option>May 2026</option>
+        </select>
+      </label>
+      <button class="download-button" type="button">
+        <svg viewBox="0 0 24 24"><path d="M12 3v12m-4-4 4 4 4-4M4 20h16" /></svg>
+        Download PDF
+      </button>
+    </div>
+  </header>
+
+  <section class="salary-hero">
+    <div class="salary-hero__pattern"></div>
+    <div class="salary-period">
+      <span>Net salary for</span>
+      <strong>{{ selectedPeriod }}</strong>
+      <small><i></i> Paid on 31 July 2026</small>
+    </div>
+    <div class="net-pay">
+      <span>Net pay</span>
+      <strong><small>₹</small> 92,450</strong>
+      <p>Ninety-two thousand four hundred fifty rupees only</p>
+    </div>
+    <div class="salary-metrics">
+      <div><span>Gross earnings</span><strong>₹1,12,500</strong></div>
+      <div><span>Total deductions</span><strong>₹20,050</strong></div>
+      <div><span>Working days</span><strong>23 <small>/ 23</small></strong></div>
+    </div>
+  </section>
+
+  <div class="content-grid">
+    <div class="content-main">
+      <section class="payslip-card employee-card">
+        <div class="employee-avatar">AK</div>
+        <div class="employee-primary">
+          <span>Employee</span>
+          <strong>Arjun Kumar</strong>
+          <small>Senior Product Designer</small>
+        </div>
+        <div class="employee-meta">
+          <div><span>Employee ID</span><strong>JRX-0248</strong></div>
+          <div><span>Department</span><strong>Product &amp; Design</strong></div>
+          <div><span>Location</span><strong>Bengaluru</strong></div>
+          <div><span>PAN</span><strong>ABCPK••••F</strong></div>
+        </div>
+      </section>
+
+      <section class="payslip-card statement-card">
+        <div class="card-heading">
+          <div>
+            <h2>Salary statement</h2>
+            <p>Detailed breakdown for July 2026</p>
+          </div>
+          <span class="status-badge"><i></i> Payment complete</span>
+        </div>
+
+        <div class="statement-grid">
+          <div class="statement-column">
+            <div class="column-heading"><span>Earnings</span><strong>Amount</strong></div>
+            <div class="line-item"><span>Basic salary<small>50% of gross</small></span><strong>₹56,250</strong></div>
+            <div class="line-item"><span>House rent allowance</span><strong>₹22,500</strong></div>
+            <div class="line-item"><span>Special allowance</span><strong>₹19,750</strong></div>
+            <div class="line-item"><span>Conveyance allowance</span><strong>₹4,000</strong></div>
+            <div class="line-item"><span>Performance bonus</span><strong>₹10,000</strong></div>
+            <div class="column-total column-total--earning"><span>Gross earnings</span><strong>₹1,12,500</strong></div>
+          </div>
+
+          <div class="statement-column">
+            <div class="column-heading"><span>Deductions</span><strong>Amount</strong></div>
+            <div class="line-item"><span>Provident fund<small>Employee contribution</small></span><strong>₹6,750</strong></div>
+            <div class="line-item"><span>Professional tax</span><strong>₹200</strong></div>
+            <div class="line-item"><span>Income tax (TDS)</span><strong>₹12,500</strong></div>
+            <div class="line-item"><span>Health insurance</span><strong>₹600</strong></div>
+            <div class="line-item line-item--empty"><span>Other deductions</span><strong>₹0</strong></div>
+            <div class="column-total column-total--deduction"><span>Total deductions</span><strong>₹20,050</strong></div>
+          </div>
+        </div>
+
+        <div class="net-total">
+          <div>
+            <span>Take-home salary</span>
+            <small>Gross earnings minus total deductions</small>
+          </div>
+          <strong>₹92,450</strong>
+        </div>
+      </section>
+    </div>
+
+    <aside class="content-side">
+      <section class="payslip-card payment-card">
+        <div class="card-heading">
+          <div><h2>Payment details</h2><p>Salary disbursement information</p></div>
+          <span class="bank-icon"><svg viewBox="0 0 24 24"><path d="m3 10 9-6 9 6M5 10v8m4-8v8m6-8v8m4-8v8M3 21h18M2 18h20" /></svg></span>
+        </div>
+        <div class="bank-account">
+          <span class="bank-logo">H</span>
+          <div><strong>HDFC Bank</strong><small>Salary account</small></div>
+          <b>•••• 4821</b>
+        </div>
+        <div class="payment-detail"><span>Payment date</span><strong>31 July 2026</strong></div>
+        <div class="payment-detail"><span>Payment method</span><strong>Bank transfer</strong></div>
+        <div class="payment-detail"><span>Transaction ID</span><strong>JRX2607319842</strong></div>
+      </section>
+
+      <section class="payslip-card tax-card">
+        <div class="card-heading">
+          <div><h2>Year-to-date summary</h2><p>April – July 2026</p></div>
+          <span class="tax-icon"><svg viewBox="0 0 24 24"><path d="M7 3h10l3 3v15H4V3h3Z" /><path d="M8 9h8M8 13h8M8 17h5" /></svg></span>
+        </div>
+        <div class="ytd-row"><span>Taxable income</span><strong>₹4,28,500</strong></div>
+        <div class="ytd-row"><span>Tax deducted</span><strong>₹46,800</strong></div>
+        <div class="ytd-row"><span>PF contribution</span><strong>₹27,000</strong></div>
+        <div class="tax-progress">
+          <div><span>Financial year progress</span><strong>33%</strong></div>
+          <i><b></b></i>
+        </div>
+      </section>
+
+      <section class="payslip-card history-card">
+        <div class="card-heading">
+          <div><h2>Payslip history</h2><p>Recent salary statements</p></div>
+          <button type="button">View all</button>
+        </div>
+        <div class="history-item">
+          <span class="file-icon"><svg viewBox="0 0 24 24"><path d="M6 2h8l4 4v16H6Z" /><path d="M14 2v5h5" /></svg></span>
+          <div><strong>June 2026</strong><small>Paid 30 Jun · ₹88,200</small></div>
+          <button type="button" aria-label="Download June payslip"><svg viewBox="0 0 24 24"><path d="M12 3v12m-4-4 4 4 4-4M4 20h16" /></svg></button>
+        </div>
+        <div class="history-item">
+          <span class="file-icon"><svg viewBox="0 0 24 24"><path d="M6 2h8l4 4v16H6Z" /><path d="M14 2v5h5" /></svg></span>
+          <div><strong>May 2026</strong><small>Paid 30 May · ₹88,200</small></div>
+          <button type="button" aria-label="Download May payslip"><svg viewBox="0 0 24 24"><path d="M12 3v12m-4-4 4 4 4-4M4 20h16" /></svg></button>
+        </div>
+        <div class="history-item">
+          <span class="file-icon"><svg viewBox="0 0 24 24"><path d="M6 2h8l4 4v16H6Z" /><path d="M14 2v5h5" /></svg></span>
+          <div><strong>April 2026</strong><small>Paid 30 Apr · ₹88,200</small></div>
+          <button type="button" aria-label="Download April payslip"><svg viewBox="0 0 24 24"><path d="M12 3v12m-4-4 4 4 4-4M4 20h16" /></svg></button>
+        </div>
+      </section>
+    </aside>
+  </div>
+
+  <footer class="page-note">
+    <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" /><path d="M12 11v5M12 8h.01" /></svg>
+    This is a computer-generated payslip and does not require a signature. For payroll queries, contact
+    <strong>payroll&#64;jervix.com</strong>.
+  </footer>
+</main>
