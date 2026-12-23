@@ -83,20 +83,20 @@ export class EmployeeCreate implements OnInit, OnChanges, OnDestroy {
     // 0: Basic Info
     [
       { type: 'file', name: 'profileImage', label: 'Profile Photo' },
-      { type: 'text', name: 'name', label: 'First Name', placeholder: 'Enter first name', required: true },
-      { type: 'text', name: 'lastName', label: 'Last Name', placeholder: 'Enter last name', required: true },
-      { type: 'email', name: 'personalEmail', label: 'Personal Email', placeholder: 'personal@email.com', required: true },
-      { type: 'email', name: 'officialEmail', label: 'Official Email', placeholder: 'official@company.com', required: true },
+      { type: 'text', name: 'name', label: 'First Name', placeholder: 'Enter first name' },
+      { type: 'text', name: 'lastName', label: 'Last Name', placeholder: 'Enter last name' },
+      { type: 'email', name: 'personalEmail', label: 'Personal Email', placeholder: 'personal@email.com' },
+      { type: 'email', name: 'officialEmail', label: 'Official Email', placeholder: 'official@company.com' },
       { type: 'tel', name: 'phone', label: 'Phone Number', placeholder: '+1 (555) 123-4567' },
-      { type: 'text', name: 'dob', label: 'Date of Birth', placeholder: 'dd/mm/yyyy', required: true },
-      { type: 'select', name: 'gender', label: 'Gender', options: [ { label: 'Male', value: 'male' }, { label: 'Female', value: 'female' }, { label: 'Other', value: 'other' } ], required: true },
+      { type: 'text', name: 'dob', label: 'Date of Birth', placeholder: 'dd/mm/yyyy' },
+      { type: 'select', name: 'gender', label: 'Gender', options: [ { label: 'Male', value: 'male' }, { label: 'Female', value: 'female' }, { label: 'Other', value: 'other' } ] },
       { type: 'select', name: 'maritalStatus', label: 'Marital Status', options: [ { label: 'Single', value: 'single' }, { label: 'Married', value: 'married' }, { label: 'Divorced', value: 'divorced' }, { label: 'Widowed', value: 'widowed' } ] },
       { type: 'text', name: 'nationality', label: 'Nationality', placeholder: 'Enter nationality' },
-      { type: 'select', name: 'role', label: 'Role', options: [], required: true },
-      { type: 'textarea', name: 'permanentAddress', label: 'Permanent Address', placeholder: 'Enter permanent address', required: true },
+      { type: 'select', name: 'role', label: 'Role', options: [] },
+      { type: 'textarea', name: 'permanentAddress', label: 'Permanent Address', placeholder: 'Enter permanent address' },
       { type: 'textarea', name: 'currentAddress', label: 'Current Address', placeholder: 'Enter current address' },
-      { type: 'text', name: 'pan', label: 'PAN Number', placeholder: 'ABCDE1234F', required: true },
-      { type: 'text', name: 'aadhaar', label: 'Aadhaar Number', placeholder: '1234-5678-9012', required: true },
+      { type: 'text', name: 'pan', label: 'PAN Number', placeholder: 'ABCDE1234F' },
+      { type: 'text', name: 'aadhaar', label: 'Aadhaar Number', placeholder: '1234-5678-9012' },
       { type: 'text', name: 'passport', label: 'Passport Number', placeholder: 'P12345678' },
       { type: 'text', name: 'drivingLicense', label: 'Driving License', placeholder: 'DL123456789' },
     ],
@@ -105,11 +105,11 @@ export class EmployeeCreate implements OnInit, OnChanges, OnDestroy {
       { type: 'select', name: 'department', label: 'Department' },
       { type: 'select', name: 'designation', label: 'Designation' },
       { type: 'select', name: 'manager', label: 'Reporting Manager' },
-      { type: 'text', name: 'dateOfJoining', label: 'Date of Joining', placeholder: 'YYYY-MM-DD', required: true },
-      { type: 'select', name: 'employmentType', label: 'Employment Type', options: [ { label: 'Full-time', value: 'full-time' }, { label: 'Contract', value: 'contract' }, { label: 'Intern', value: 'intern' } ], required: true },
+      { type: 'text', name: 'dateOfJoining', label: 'Date of Joining', placeholder: 'YYYY-MM-DD' },
+      { type: 'select', name: 'employmentType', label: 'Employment Type', options: [ { label: 'Full-time', value: 'full-time' }, { label: 'Contract', value: 'contract' }, { label: 'Intern', value: 'intern' } ] },
       { type: 'number', name: 'probationPeriod', label: 'Probation Period (days)', placeholder: 'Enter Probation Period' },
       { type: 'text', name: 'uan', label: 'UAN (Universal Account Number)', placeholder: 'Enter UAN (if experienced)' },
-      { type: 'text', name: 'employeeId', label: 'Employee ID', placeholder: 'EMP-001', required: true },
+      { type: 'text', name: 'employeeId', label: 'Employee ID', placeholder: 'EMP-001' },
       { type: 'text', name: 'workLocationId', label: 'Work Location ID', placeholder: 'Optional location ID' },
     ],
     // 2: Bank Details
@@ -177,9 +177,7 @@ export class EmployeeCreate implements OnInit, OnChanges, OnDestroy {
       if (field.type === 'file') {
         group[field.name] = [''];
       } else {
-        const validators = [];
-        if (field.required) validators.push(Validators.required);
-        validators.push(...this.validatorsFor(field.name));
+        const validators = this.isEditMode ? this.validatorsFor(field.name) : [];
         group[field.name] = ['', validators];
       }
     });
@@ -309,7 +307,7 @@ export class EmployeeCreate implements OnInit, OnChanges, OnDestroy {
       if (key === 'personalEmail' || key === 'officialEmail') value = String(value || '').trim().toLowerCase();
       if (key === 'employeeId' || key === 'pan' || key === 'ifsc') value = String(value || '').trim().toUpperCase();
       if (key === 'aadhaar') value = String(value || '').replace(/\D/g, '');
-      if (this.relationshipFields.has(key)) value = value ? String(value) : null;
+      if (this.relationshipFields.has(key)) value = value ? String(value) : (this.isEditMode ? null : '');
       if (value !== undefined && (value !== '' || this.isEditMode)) payload[key] = value;
     });
 
@@ -357,7 +355,7 @@ export class EmployeeCreate implements OnInit, OnChanges, OnDestroy {
     if (!this.permissionService.has(requiredPermission)) return;
 
     this.serverError = '';
-    if (this.form.invalid) { this.form.markAllAsTouched(); return; }
+    if (this.isEditMode && this.form.invalid) { this.form.markAllAsTouched(); return; }
     if (this.isEditMode && this.form.value.manager === this.employee._id) {
       this.form.get('manager')?.setErrors({ selfManager: true });
       return;

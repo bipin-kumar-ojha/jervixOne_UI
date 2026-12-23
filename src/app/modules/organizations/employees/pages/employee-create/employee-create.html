@@ -6,7 +6,13 @@
 					<span class="back-icon">&#8592;</span> {{ isEditMode ? 'Back to Employee Profile' : 'Back to Employee List' }}
 				</button>
 				<div class="stepper-icons">
-					<div class="step-icon-label" *ngFor="let label of steps; let i = index" [class.active]="step === i">
+					<div
+						class="step-icon-label"
+						*ngFor="let label of steps; let i = index"
+						[class.active]="step === i"
+						(click)="step = i"
+						style="cursor: pointer;"
+					>
 						<div class="stepper-circle">
 							<ng-container [ngSwitch]="i">
 								<span *ngSwitchCase="0" class="stepper-svg"><!-- person icon -->
@@ -63,7 +69,7 @@
 				</div>
 			</ng-container>
 
-			<form [formGroup]="form" (ngSubmit)="submit()" enctype="multipart/form-data">
+			<form [formGroup]="form" (ngSubmit)="submit()" enctype="multipart/form-data" novalidate>
 				<div class="employee-form-card">
 					<div class="step-section">
 						<div class="step-title">{{ steps[step] }}</div>
@@ -140,7 +146,7 @@
 				<div class="step-actions">
 					<button mat-stroked-button color="primary" type="button" (click)="prevStep()" [disabled]="step === 0">Previous</button>
 					<button mat-flat-button color="primary" type="button" (click)="nextStep()" *ngIf="step < steps.length - 1">Next</button>
-					<button mat-raised-button color="accent" type="submit" *ngIf="step === steps.length - 1" [disabled]="submitting">
+					<button mat-raised-button color="accent" type="submit" *ngIf="!isEditMode || step === steps.length - 1" [disabled]="submitting">
 						{{ submitting ? 'Saving…' : (isEditMode ? 'Update Employee' : 'Submit') }}
 					</button>
 				</div>
