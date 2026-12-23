@@ -113,12 +113,19 @@
     </div>
   </header>
 
+  @if (actionNotice(); as note) {
+    <div class="dash-notice" role="status">
+      <span>{{ note }}</span>
+      <button type="button" (click)="dismissNotice()" aria-label="Dismiss notification">&times;</button>
+    </div>
+  }
+
   @if (isInitialLoading) {
     <!-- Full Dashboard Skeleton Matching jervix-campaign-ui -->
     <div class="dash-skeleton-wrap" aria-busy="true" aria-label="Loading dashboard data">
       <div class="dash-loader-banner" role="status">
         <span class="dash-spinner" aria-hidden="true"></span>
-        <span>Syncing employees, projects, tasks, and live workspace timers...</span>
+        <span>Syncing employees, projects, tasks, and workspace statistics...</span>
       </div>
 
       @if (metrics.length) {
@@ -144,7 +151,7 @@
               <span class="dash-skel" style="height: 10px; width: 110px;"></span>
               <span class="dash-skel" style="height: 18px; width: 185px;"></span>
             </div>
-            <span class="dash-skel" style="height: 24px; width: 72px;"></span>
+            <span class="dash-skel" style="height: 28px; width: 116px;"></span>
           </div>
           <div class="dash-skel-bars">
             @for (h of [42, 70, 52, 86, 60, 94, 48, 76]; track $index) {
@@ -172,15 +179,15 @@
         </article>
       </section>
 
-      <section class="dash-lower-grid" aria-hidden="true">
+      <section class="dash-mid-grid" aria-hidden="true">
         @for (col of [0, 1]; track col) {
           <article class="dash-panel">
             <div class="dash-panel__head">
               <div class="dash-skel-stack">
-                <span class="dash-skel" style="height: 10px; width: 100px;"></span>
-                <span class="dash-skel" style="height: 18px; width: 165px;"></span>
+                <span class="dash-skel" style="height: 10px; width: 110px;"></span>
+                <span class="dash-skel" style="height: 18px; width: 175px;"></span>
               </div>
-              <span class="dash-skel" style="height: 14px; width: 68px;"></span>
+              <span class="dash-skel" style="height: 24px; width: 90px;"></span>
             </div>
             <div class="dash-skel-rows">
               @for (row of [1, 2, 3]; track row) {
@@ -190,7 +197,6 @@
                     <span class="dash-skel" style="height: 10px; width: 42%;"></span>
                   </div>
                   <span class="dash-skel dash-skel--pill"></span>
-                  <span class="dash-skel" style="height: 26px; width: 62px;"></span>
                 </div>
               }
             </div>
@@ -316,110 +322,222 @@
         </section>
       }
 
-      <!-- Primary Analytics Row: Project Delivery Progress + Distribution Donut -->
-      @if (can('projects.view') || can('taskAssignments.view')) {
-        <section class="dash-charts-grid" aria-label="Workspace delivery analytics">
-          @if (can('projects.view')) {
-            <article class="dash-panel">
-              <div class="dash-panel__head">
-                <div>
-                  <span class="dash-panel__kicker">Delivery Overview</span>
-                  <h2>Project progress</h2>
-                  <p class="dash-panel__sub">Completion progress across active organization projects</p>
-                </div>
-                <a routerLink="/app/operations/projects" class="dash-view-all">View all →</a>
+      <!-- Primary Graphical Statistics Row: Interactive Trend Chart + Multi-Mode Donut -->
+      @if (can('taskAssignments.view') || can('projects.view') || can('employee.view')) {
+        <section class="dash-charts-grid" aria-label="Workspace statistics charts">
+          <article class="dash-panel">
+            <div class="dash-panel__head">
+              <div>
+                <span class="dash-panel__kicker">Performance Trends</span>
+                <h2>Workspace delivery statistics</h2>
+                <p class="dash-panel__sub">
+                  Completed vs scheduled &amp; overdue items (hover bars for breakdown)
+                </p>
               </div>
+              <div class="dash-segmented" role="tablist" aria-label="Chart time range">
+                <button
+                  type="button"
+                  [class.is-active]="timeRange() === '7d'"
+                  (click)="setTimeRange('7d')"
+                >
+                  7D
+                </button>
+                <button
+                  type="button"
+                  [class.is-active]="timeRange() === '30d'"
+                  (click)="setTimeRange('30d')"
+                >
+                  14D
+                </button>
+                <button
+                  type="button"
+                  [class.is-active]="timeRange() === 'all'"
+                  (click)="setTimeRange('all')"
+                >
+                  All
+                </button>
+              </div>
+            </div>
 
-              @if (projectLoading) {
-                <div class="dash-skel-rows" aria-label="Loading projects">
-                  @for (item of [1, 2, 3]; track item) {
-                    <div class="dash-skel-row">
-                      <div class="dash-skel-row__left">
-                        <span class="dash-skel" style="height: 13px; width: 56%;"></span>
-                        <span class="dash-skel" style="height: 8px; width: 100%;"></span>
-                      </div>
-                      <span class="dash-skel dash-skel--pill"></span>
-                    </div>
-                  }
-                </div>
-              } @else if (projectError) {
-                <div class="dash-empty-box dash-empty-box--error">
-                  <div class="dash-empty-box__text">
-                    <strong>Projects unavailable</strong>
-                    <span>{{ projectError }}</span>
-                  </div>
-                  <button type="button" class="dash-link-btn" (click)="loadProjects()">Retry</button>
-                </div>
-              } @else if (!projectProgress.length) {
-                <div class="dash-empty-box">
-                  <div class="dash-empty-box__text">
-                    <strong>No projects yet</strong>
-                    <span>Projects will appear here once created in Operations.</span>
-                  </div>
-                  <a routerLink="/app/operations/projects" class="dash-link-btn">Open projects →</a>
-                </div>
-              } @else {
-                <div class="dash-hbar-list">
-                  @for (item of projectProgress; track item.project._id || item.project.projectName) {
-                    <div class="dash-hbar-row">
-                      <div class="dash-hbar-row__top">
-                        <div class="dash-project-title">
-                          <strong>{{ item.project.projectName || 'Untitled project' }}</strong>
-                          <span
-                            class="dash-pill"
-                            [class.dash-pill--sending]="item.project.status === 'active'"
-                            [class.dash-pill--draft]="item.project.status === 'on-hold'"
-                          >
-                            {{ projectStatus(item.project) }}
-                          </span>
-                        </div>
-                        <span class="dash-project-stats">
-                          <b>{{ item.progress }}%</b>
-                          <span class="dash-project-meta">
-                            {{ item.summary?.employees?.length || 0 }} members ·
-                            <span
-                              [class.is-overdue]="projectDeadlineState(item.project) === 'overdue'"
-                              [class.is-soon]="projectDeadlineState(item.project) === 'soon'"
-                            >
-                              Due {{ item.project.deliveryDate ? (item.project.deliveryDate | date: 'd MMM y') : 'not set' }}
-                            </span>
-                          </span>
-                          @if (item.project._id) {
-                            <a [routerLink]="['/app/operations/projects', item.project._id]" class="dash-hbar-link">
-                              Open →
-                            </a>
-                          }
-                        </span>
-                      </div>
-                      <div
-                        class="dash-hbar-track"
-                        role="progressbar"
-                        [attr.aria-label]="item.project.projectName + ' progress'"
-                        [attr.aria-valuenow]="item.progress"
-                        aria-valuemin="0"
-                        aria-valuemax="100"
-                      >
-                        <div
-                          class="dash-hbar-fill"
-                          [style.width.%]="item.progress > 0 ? item.progress : 2"
-                        ></div>
-                      </div>
-                    </div>
-                  }
+            <div class="dash-chart-box" (mouseleave)="hoveredChartIndex.set(null)">
+              @if (activeTrendPoint; as tip) {
+                <div class="dash-chart-tooltip">
+                  <strong>{{ tip.label }}</strong>
+                  <span>{{ tip.completed }} completed · {{ tip.open }} open</span>
+                  <span>{{ tip.overdue }} overdue · {{ tip.total }} total</span>
                 </div>
               }
-            </article>
-          }
 
+              <svg
+                class="dash-area-svg"
+                [attr.viewBox]="'0 0 ' + chartWidth + ' ' + chartHeight"
+                preserveAspectRatio="xMidYMid meet"
+                role="img"
+                aria-label="Workspace delivery statistics chart"
+              >
+                <defs>
+                  <linearGradient id="dashTealFill" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="0%" stop-color="#14b8a6" stop-opacity="0.22" />
+                    <stop offset="100%" stop-color="#14b8a6" stop-opacity="0.01" />
+                  </linearGradient>
+                </defs>
+
+                @for (tick of chartMeta.yTicks; track tick.val) {
+                  <line
+                    [attr.x1]="chartPadL"
+                    [attr.y1]="tick.y"
+                    [attr.x2]="chartWidth - chartPadR"
+                    [attr.y2]="tick.y"
+                    stroke="#eef2f6"
+                    stroke-width="1"
+                  />
+                  <text
+                    [attr.x]="chartPadL - 8"
+                    [attr.y]="tick.y + 4"
+                    text-anchor="end"
+                    font-size="10.5"
+                    fill="#94a3b8"
+                  >
+                    {{ tick.val }}
+                  </text>
+                }
+
+                @if (chartMeta.hasData && chartMeta.areaPath) {
+                  <path [attr.d]="chartMeta.areaPath" fill="url(#dashTealFill)" />
+                }
+
+                @if (chartMeta.hasData) {
+                  @for (c of chartMeta.coords; track c.point.key; let i = $index) {
+                    @if (c.completedH > 0) {
+                      <rect
+                        [attr.x]="c.x - chartMeta.barWidth / 2"
+                        [attr.y]="chartHeight - chartPadB - c.completedH"
+                        [attr.width]="chartMeta.barWidth"
+                        [attr.height]="c.completedH > 2 ? c.completedH : 2"
+                        rx="3"
+                        [attr.fill]="hoveredChartIndex() === i ? '#0a6f61' : '#14b8a6'"
+                        fill-opacity="0.38"
+                      />
+                    }
+                    @if (c.openH > 0) {
+                      <rect
+                        [attr.x]="c.x - chartMeta.barWidth / 2"
+                        [attr.y]="chartHeight - chartPadB - c.completedH - c.openH"
+                        [attr.width]="chartMeta.barWidth"
+                        [attr.height]="c.openH > 2 ? c.openH : 2"
+                        rx="3"
+                        fill="#38bdf8"
+                        fill-opacity="0.55"
+                      />
+                    }
+                    @if (c.overdueH > 0) {
+                      <rect
+                        [attr.x]="c.x - chartMeta.barWidth / 2"
+                        [attr.y]="chartHeight - chartPadB - c.completedH - c.openH - c.overdueH"
+                        [attr.width]="chartMeta.barWidth"
+                        [attr.height]="c.overdueH > 2 ? c.overdueH : 2"
+                        rx="3"
+                        fill="#ef4444"
+                        fill-opacity="0.72"
+                      />
+                    }
+                  }
+                }
+
+                @if (chartMeta.hasData && chartMeta.linePath) {
+                  <path
+                    [attr.d]="chartMeta.linePath"
+                    fill="none"
+                    stroke="#0d8a78"
+                    stroke-width="2.4"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                  />
+                }
+
+                @for (c of chartMeta.coords; track c.point.key; let i = $index) {
+                  <g (mouseenter)="hoveredChartIndex.set(i)" [style.cursor]="chartMeta.hasData ? 'pointer' : 'default'">
+                    @if (chartMeta.hasData) {
+                      <circle
+                        [attr.cx]="c.x"
+                        [attr.cy]="c.yCompleted"
+                        [attr.r]="hoveredChartIndex() === i ? 5 : 3.2"
+                        fill="#ffffff"
+                        stroke="#0d8a78"
+                        stroke-width="2.2"
+                      />
+                    }
+                    <rect
+                      [attr.x]="c.x - chartMeta.hitWidth / 2"
+                      [attr.y]="chartPadT"
+                      [attr.width]="chartMeta.hitWidth"
+                      [attr.height]="chartHeight - chartPadT - chartPadB"
+                      fill="transparent"
+                    />
+                    @if (i % chartMeta.labelEvery === 0 || i === chartMeta.coords.length - 1) {
+                      <text
+                        [attr.x]="c.x"
+                        [attr.y]="chartHeight - 10"
+                        text-anchor="middle"
+                        font-size="10.5"
+                        fill="#94a3b8"
+                      >
+                        {{ c.point.label }}
+                      </text>
+                    }
+                  </g>
+                }
+              </svg>
+
+              @if (!chartMeta.hasData && !taskLoading && !projectLoading) {
+                <div class="dash-chart-empty">
+                  <strong>No scheduled delivery items in this window</strong>
+                  <span>Assign tasks or set project delivery dates to visualize trends here.</span>
+                  <a routerLink="/app/operations/task-assignments" class="dash-view-all">
+                    Open task assignments →
+                  </a>
+                </div>
+              }
+            </div>
+
+            <div class="dash-chart-legend">
+              <span class="dash-legend-item">
+                <span class="dash-legend-dot" style="background: #0d8a78;"></span>
+                <span>Activity trend</span>
+              </span>
+              <span class="dash-legend-item">
+                <span class="dash-legend-dot" style="background: #14b8a6; opacity: 0.55;"></span>
+                <span>Completed</span>
+              </span>
+              <span class="dash-legend-item">
+                <span class="dash-legend-dot" style="background: #38bdf8;"></span>
+                <span>Scheduled / open</span>
+              </span>
+              <span class="dash-legend-item">
+                <span class="dash-legend-dot" style="background: #ef4444;"></span>
+                <span>Overdue</span>
+              </span>
+            </div>
+          </article>
+
+          <!-- Multi-Mode Distribution Donut Chart -->
           <article class="dash-panel">
             <div class="dash-panel__head">
               <div>
                 <span class="dash-panel__kicker">Distribution</span>
-                <h2>{{ donutMode() === 'projects' ? 'Projects status' : 'Tasks breakdown' }}</h2>
+                <h2>
+                  {{
+                    donutMode() === 'projects'
+                      ? 'Projects status'
+                      : donutMode() === 'workforce'
+                        ? 'Workforce mix'
+                        : 'Tasks breakdown'
+                  }}
+                </h2>
               </div>
 
-              @if (can('taskAssignments.view') && can('projects.view')) {
-                <div class="dash-segmented" role="tablist" aria-label="Breakdown mode">
+              <div class="dash-segmented" role="tablist" aria-label="Breakdown mode">
+                @if (can('taskAssignments.view')) {
                   <button
                     type="button"
                     [class.is-active]="donutMode() === 'tasks'"
@@ -427,6 +545,8 @@
                   >
                     Tasks
                   </button>
+                }
+                @if (can('projects.view')) {
                   <button
                     type="button"
                     [class.is-active]="donutMode() === 'projects'"
@@ -434,11 +554,24 @@
                   >
                     Projects
                   </button>
-                </div>
-              }
+                }
+                @if (can('employee.view')) {
+                  <button
+                    type="button"
+                    [class.is-active]="donutMode() === 'workforce'"
+                    (click)="setDonutMode('workforce')"
+                  >
+                    Team
+                  </button>
+                }
+              </div>
             </div>
 
-            @if ((donutMode() === 'tasks' && taskLoading) || (donutMode() === 'projects' && projectLoading)) {
+            @if (
+              (donutMode() === 'tasks' && taskLoading) ||
+              (donutMode() === 'projects' && projectLoading) ||
+              (donutMode() === 'workforce' && employeeLoading)
+            ) {
               <div class="dash-donut-wrap">
                 <span class="dash-skel dash-skel--circle" style="height: 148px; width: 148px;"></span>
                 <div class="dash-skel-legend">
@@ -495,17 +628,273 @@
         </section>
       }
 
-      <!-- Lower Structured Workspace Grid -->
-      @if (can('taskAssignments.view')) {
-        <section class="dash-lower-grid" aria-label="Tasks, timers, and deadlines">
-          <!-- Open Task Assignments -->
+      <!-- Secondary Breakdown + Interactive JervixOne Services Hub -->
+      <section class="dash-mid-grid" aria-label="Workspace breakdown and services hub">
+        <!-- Left: Projects & Department Breakdown -->
+        @if (can('projects.view') || can('employee.view')) {
           <article class="dash-panel">
             <div class="dash-panel__head">
               <div>
-                <span class="dash-panel__kicker">Your Focus</span>
-                <h2>Open task assignments</h2>
+                <span class="dash-panel__kicker">Organization Insights</span>
+                <h2>{{ breakdownMode() === 'departments' ? 'Workforce by department' : 'Project delivery progress' }}</h2>
               </div>
-              <a routerLink="/app/operations/task-assignments" class="dash-view-all">View all →</a>
+
+              @if (can('projects.view') && can('employee.view')) {
+                <div class="dash-segmented" role="tablist" aria-label="Organization breakdown view">
+                  <button
+                    type="button"
+                    [class.is-active]="breakdownMode() === 'projects'"
+                    (click)="setBreakdownMode('projects')"
+                  >
+                    Projects
+                  </button>
+                  <button
+                    type="button"
+                    [class.is-active]="breakdownMode() === 'departments'"
+                    (click)="setBreakdownMode('departments')"
+                  >
+                    Departments
+                  </button>
+                </div>
+              }
+            </div>
+
+            @if (breakdownMode() === 'projects') {
+              @if (projectLoading) {
+                <div class="dash-skel-rows">
+                  @for (item of [1, 2, 3]; track item) {
+                    <div class="dash-skel-row">
+                      <div class="dash-skel-row__left">
+                        <span class="dash-skel" style="height: 13px; width: 58%;"></span>
+                        <span class="dash-skel" style="height: 8px; width: 100%;"></span>
+                      </div>
+                      <span class="dash-skel dash-skel--pill"></span>
+                    </div>
+                  }
+                </div>
+              } @else if (projectError) {
+                <div class="dash-empty-box dash-empty-box--error">
+                  <div class="dash-empty-box__text">
+                    <strong>Projects unavailable</strong>
+                    <span>{{ projectError }}</span>
+                  </div>
+                  <button type="button" class="dash-link-btn" (click)="loadProjects()">Retry</button>
+                </div>
+              } @else if (!projectProgress.length) {
+                <div class="dash-empty-box">
+                  <div class="dash-empty-box__text">
+                    <strong>No projects created yet</strong>
+                    <span>Create a project to monitor milestones and team workload.</span>
+                  </div>
+                  <a routerLink="/app/operations/projects" class="dash-link-btn">Open projects →</a>
+                </div>
+              } @else {
+                <div class="dash-hbar-list">
+                  @for (item of projectProgress; track item.project._id || item.project.projectName; let idx = $index) {
+                    <div class="dash-hbar-row">
+                      <div class="dash-hbar-row__top">
+                        <div class="dash-project-title">
+                          <strong>{{ item.project.projectName || 'Untitled project' }}</strong>
+                          <span
+                            class="dash-pill"
+                            [class.dash-pill--sending]="item.project.status === 'active'"
+                            [class.dash-pill--draft]="item.project.status === 'on-hold'"
+                          >
+                            {{ projectStatus(item.project) }}
+                          </span>
+                        </div>
+                        <span class="dash-project-stats">
+                          <b>{{ item.progress }}%</b>
+                          <span class="dash-project-meta">
+                            {{ item.summary?.employees?.length || 0 }} members
+                          </span>
+                          @if (item.project._id) {
+                            <a [routerLink]="['/app/operations/projects', item.project._id]" class="dash-hbar-link">
+                              Open →
+                            </a>
+                          }
+                        </span>
+                      </div>
+                      <div
+                        class="dash-hbar-track"
+                        role="progressbar"
+                        [attr.aria-label]="item.project.projectName + ' progress'"
+                        [attr.aria-valuenow]="item.progress"
+                        aria-valuemin="0"
+                        aria-valuemax="100"
+                      >
+                        <div
+                          class="dash-hbar-fill"
+                          [style.width.%]="item.progress > 0 ? item.progress : 3"
+                          [style.background]="barPalette[idx % barPalette.length]"
+                        ></div>
+                      </div>
+                    </div>
+                  }
+                </div>
+              }
+            } @else {
+              @if (employeeLoading) {
+                <div class="dash-skel-rows">
+                  @for (item of [1, 2, 3]; track item) {
+                    <div class="dash-skel-row">
+                      <div class="dash-skel-row__left">
+                        <span class="dash-skel" style="height: 13px; width: 52%;"></span>
+                        <span class="dash-skel" style="height: 8px; width: 100%;"></span>
+                      </div>
+                    </div>
+                  }
+                </div>
+              } @else if (!departmentStats.length) {
+                <div class="dash-empty-box">
+                  <div class="dash-empty-box__text">
+                    <strong>No department data yet</strong>
+                    <span>Add employees and departments to view headcount distribution.</span>
+                  </div>
+                  <a routerLink="/app/organizations/employees" class="dash-link-btn">Add employee →</a>
+                </div>
+              } @else {
+                <div class="dash-hbar-list">
+                  @for (dept of departmentStats; track dept.name) {
+                    <div class="dash-hbar-row">
+                      <div class="dash-hbar-row__top">
+                        <strong>{{ dept.name }}</strong>
+                        <span>
+                          <b>{{ dept.count }}</b> ({{ dept.pct }}%)
+                          <a routerLink="/app/organizations/employees" class="dash-hbar-link">View →</a>
+                        </span>
+                      </div>
+                      <div class="dash-hbar-track">
+                        <div
+                          class="dash-hbar-fill"
+                          [style.width.%]="dept.count > 0 ? (dept.pct > 4 ? dept.pct : 4) : 0"
+                          [style.background]="dept.color"
+                        ></div>
+                      </div>
+                    </div>
+                  }
+                </div>
+              }
+            }
+
+            <div class="dash-panel-foot">
+              <span>
+                {{
+                  breakdownMode() === 'departments'
+                    ? activeEmployees + ' active across ' + departmentStats.length + ' departments'
+                    : projects.length + ' total workspace projects'
+                }}
+              </span>
+              <a
+                [routerLink]="breakdownMode() === 'departments' ? '/app/organizations/employees' : '/app/operations/projects'"
+                class="dash-view-all"
+              >
+                {{ breakdownMode() === 'departments' ? 'Manage team →' : 'Manage projects →' }}
+              </a>
+            </div>
+          </article>
+        }
+
+        <!-- Right: Interactive JervixOne Services Hub -->
+        <article class="dash-panel dash-services-panel">
+          <div class="dash-panel__head">
+            <div>
+              <span class="dash-panel__kicker">JervixOne Services</span>
+              <h2>Interactive workspace tools</h2>
+              <p class="dash-panel__sub">Filter and jump directly into any active module</p>
+            </div>
+          </div>
+
+          @if (serviceCategories.length > 1) {
+            <div class="dash-service-filters" role="tablist" aria-label="Filter services by category">
+              @for (cat of serviceCategories; track cat) {
+                <button
+                  type="button"
+                  class="dash-filter-pill"
+                  [class.is-active]="serviceCategory() === cat"
+                  (click)="setServiceCategory(cat)"
+                >
+                  {{ cat }}
+                </button>
+              }
+            </div>
+          }
+
+          @if (!filteredServices.length) {
+            <div class="dash-empty-box">
+              <div class="dash-empty-box__text">
+                <strong>No services matched this filter</strong>
+                <span>Switch back to All to see your enabled workspace modules.</span>
+              </div>
+              <button type="button" class="dash-link-btn" (click)="setServiceCategory('All')">Show all</button>
+            </div>
+          } @else {
+            <div class="dash-services-grid">
+              @for (svc of filteredServices; track svc.code + svc.route) {
+                <a [routerLink]="svc.route" class="dash-service-tile">
+                  <span
+                    class="dash-service-tile__icon"
+                    [class.dash-kpi__icon--teal]="svc.tone === 'teal'"
+                    [class.dash-kpi__icon--blue]="svc.tone === 'blue'"
+                    [class.dash-kpi__icon--indigo]="svc.tone === 'indigo'"
+                    [class.dash-kpi__icon--emerald]="svc.tone === 'emerald'"
+                    [class.dash-kpi__icon--amber]="svc.tone === 'amber'"
+                    aria-hidden="true"
+                  >
+                    <j-icon [name]="svc.icon" [size]="16"></j-icon>
+                  </span>
+                  <div class="dash-service-tile__body">
+                    <div class="dash-service-tile__top">
+                      <strong>{{ svc.name }}</strong>
+                      <span class="dash-service-tile__arrow" aria-hidden="true">→</span>
+                    </div>
+                    <span>{{ svc.description }}</span>
+                  </div>
+                </a>
+              }
+            </div>
+          }
+
+          <div class="dash-panel-foot">
+            <span>{{ availableServices.length }} enabled services</span>
+            <span class="dash-service-hint">Click any service card to launch</span>
+          </div>
+        </article>
+      </section>
+
+      <!-- Lower Interactive Operations Row: Task Controls + Timers & Deadlines -->
+      @if (can('taskAssignments.view')) {
+        <section class="dash-lower-grid" aria-label="Interactive tasks, timers, and deadlines">
+          <article class="dash-panel">
+            <div class="dash-panel__head">
+              <div>
+                <span class="dash-panel__kicker">Interactive Task Controls</span>
+                <h2>Task assignments</h2>
+              </div>
+
+              <div class="dash-segmented" role="tablist" aria-label="Filter task queue">
+                <button
+                  type="button"
+                  [class.is-active]="taskFilter() === 'open'"
+                  (click)="setTaskFilter('open')"
+                >
+                  Open ({{ openTasks.length }})
+                </button>
+                <button
+                  type="button"
+                  [class.is-active]="taskFilter() === 'in-progress'"
+                  (click)="setTaskFilter('in-progress')"
+                >
+                  Active ({{ activeTimers.length }})
+                </button>
+                <button
+                  type="button"
+                  [class.is-active]="taskFilter() === 'due-soon'"
+                  (click)="setTaskFilter('due-soon')"
+                >
+                  Due Soon ({{ dueSoonTasks.length }})
+                </button>
+              </div>
             </div>
 
             @if (taskLoading) {
@@ -528,38 +917,77 @@
                 </div>
                 <button type="button" class="dash-link-btn" (click)="loadTasks()">Retry</button>
               </div>
-            } @else if (!openTasks.length) {
+            } @else if (!filteredTasks.length) {
               <div class="dash-empty-box">
                 <div class="dash-empty-box__text">
-                  <strong>You're all caught up</strong>
-                  <span>No open task assignments right now.</span>
+                  <strong>No tasks in this view</strong>
+                  <span>Switch tabs or open Task Assignments to create new tasks.</span>
                 </div>
+                <a routerLink="/app/operations/task-assignments" class="dash-link-btn">Manage tasks →</a>
               </div>
             } @else {
               <div class="dash-mini-list">
-                @for (task of openTasks.slice(0, 5); track task._id) {
-                  <a routerLink="/app/operations/task-assignments" class="dash-mini-row">
-                    <div class="dash-mini-row__lead">
+                @for (task of filteredTasks.slice(0, 5); track task._id) {
+                  <div class="dash-mini-row">
+                    <a routerLink="/app/operations/task-assignments" class="dash-mini-row__lead dash-mini-row__link">
                       <span class="priority-dot" [attr.data-priority]="task.priority" aria-hidden="true"></span>
                       <div class="dash-mini-row__main">
                         <strong>{{ task.title || 'Untitled task' }}</strong>
                         <span>{{ taskProject(task) }} · {{ taskAssignee(task) }}</span>
                       </div>
-                    </div>
+                    </a>
+
                     <div class="dash-mini-row__right">
                       <span class="dash-pill dash-pill--neutral">{{ task.status.replace('-', ' ') }}</span>
                       <time class="dash-mini-date" [class.is-overdue]="isOverdue(task.dueDate)">
-                        {{ task.dueDate ? (task.dueDate | date: 'd MMM') : 'No due date' }}
+                        {{ task.dueDate ? (task.dueDate | date: 'd MMM') : 'No date' }}
                       </time>
+
+                      @if (task.status === 'assigned') {
+                        <button
+                          type="button"
+                          class="dash-inline-btn dash-inline-btn--start"
+                          [disabled]="busyTaskId() === task._id"
+                          (click)="runTaskAction(task, 'start', $event)"
+                        >
+                          {{ busyTaskId() === task._id ? '...' : 'Start' }}
+                        </button>
+                      } @else if (task.status === 'in-progress') {
+                        <button
+                          type="button"
+                          class="dash-inline-btn dash-inline-btn--pause"
+                          [disabled]="busyTaskId() === task._id"
+                          (click)="runTaskAction(task, 'pause', $event)"
+                        >
+                          {{ busyTaskId() === task._id ? '...' : 'Pause' }}
+                        </button>
+                      } @else if (task.status === 'paused') {
+                        <button
+                          type="button"
+                          class="dash-inline-btn dash-inline-btn--start"
+                          [disabled]="busyTaskId() === task._id"
+                          (click)="runTaskAction(task, 'resume', $event)"
+                        >
+                          {{ busyTaskId() === task._id ? '...' : 'Resume' }}
+                        </button>
+                      }
+                      <button
+                        type="button"
+                        class="dash-inline-btn dash-inline-btn--done"
+                        [disabled]="busyTaskId() === task._id"
+                        (click)="runTaskAction(task, 'complete', $event)"
+                      >
+                        Done
+                      </button>
                     </div>
-                  </a>
+                  </div>
                 }
               </div>
             }
 
             <div class="dash-panel-foot">
               <span>{{ openTasks.length }} open · {{ completedTasks.length }} completed</span>
-              <a routerLink="/app/operations/task-assignments" class="dash-view-all">Manage tasks →</a>
+              <a routerLink="/app/operations/task-assignments" class="dash-view-all">Open Task Studio →</a>
             </div>
           </article>
 
@@ -586,18 +1014,11 @@
                     <span class="dash-skel" style="height: 16px; width: 64px;"></span>
                   </div>
                 </div>
-              } @else if (taskError) {
-                <div class="dash-empty-box">
-                  <div class="dash-empty-box__text">
-                    <strong>Timer status unavailable</strong>
-                    <span>Retry loading tasks to view running timers.</span>
-                  </div>
-                </div>
               } @else if (!activeTimers.length) {
                 <div class="dash-empty-box">
                   <div class="dash-empty-box__text">
                     <strong>No active timers</strong>
-                    <span>Running task timers will appear here in real time.</span>
+                    <span>Click Start on any task to begin tracking live progress.</span>
                   </div>
                 </div>
               } @else {
@@ -608,12 +1029,22 @@
                         <span class="avatar">{{ taskInitials(task) }}<i aria-hidden="true"></i></span>
                         <div class="dash-mini-row__main">
                           <strong>{{ taskAssignee(task) }}</strong>
-                          <span>{{ taskProject(task) }}</span>
+                          <span>{{ task.title || taskProject(task) }}</span>
                         </div>
                       </div>
-                      <div class="timer-row__time">
-                        <strong>{{ elapsedTime(task) }}</strong>
-                        <small>Running</small>
+                      <div class="dash-mini-row__right">
+                        <div class="timer-row__time">
+                          <strong>{{ elapsedTime(task) }}</strong>
+                          <small>Running</small>
+                        </div>
+                        <button
+                          type="button"
+                          class="dash-inline-btn dash-inline-btn--pause"
+                          [disabled]="busyTaskId() === task._id"
+                          (click)="runTaskAction(task, 'pause', $event)"
+                        >
+                          Pause
+                        </button>
                       </div>
                     </div>
                   }
@@ -684,17 +1115,6 @@
             </article>
           </div>
         </section>
-      }
-
-      @if (!can('projects.view') && !can('taskAssignments.view')) {
-        <article class="dash-panel">
-          <div class="dash-empty-box">
-            <div class="dash-empty-box__text">
-              <strong>Your workspace is ready</strong>
-              <span>Use the navigation menu to open the modules available to your role.</span>
-            </div>
-          </div>
-        </article>
       }
     </div>
   }

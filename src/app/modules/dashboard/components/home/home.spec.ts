@@ -1,9 +1,11 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
+import { signal } from '@angular/core';
 import { Subject, of } from 'rxjs';
 import { describe, it, expect, beforeEach, vi } from 'vitest';
 import { Home } from './home';
 import { AuthService } from '../../../../core/services/auth.service';
+import { ModuleService } from '../../../../core/services/module.service';
 import { PermissionService } from '../../../../core/services/permission.service';
 import { EmployeesService } from '../../../organizations/employees/employees.service';
 import { ProjectsService } from '../../../operations/projects/projects.service';
@@ -14,6 +16,12 @@ describe('Home', () => {
   let fixture: ComponentFixture<Home>;
   let authMock: { getUser: ReturnType<typeof vi.fn> };
   let permissionMock: { has: ReturnType<typeof vi.fn> };
+  let moduleMock: {
+    loaded: ReturnType<typeof signal<boolean>>;
+    sidebarGroupedByCategory: ReturnType<typeof signal<any[]>>;
+    loadModules: ReturnType<typeof vi.fn>;
+    resolveAppRoute: ReturnType<typeof vi.fn>;
+  };
   let employeesMock: { getEmployees: ReturnType<typeof vi.fn> };
   let projectsMock: {
     getProjects: ReturnType<typeof vi.fn>;
@@ -22,6 +30,10 @@ describe('Home', () => {
   let tasksMock: {
     getTasks: ReturnType<typeof vi.fn>;
     getMyTasks: ReturnType<typeof vi.fn>;
+    startTask: ReturnType<typeof vi.fn>;
+    pauseTask: ReturnType<typeof vi.fn>;
+    resumeTask: ReturnType<typeof vi.fn>;
+    completeTask: ReturnType<typeof vi.fn>;
   };
 
   beforeEach(async () => {
@@ -34,8 +46,32 @@ describe('Home', () => {
     permissionMock = {
       has: vi.fn().mockReturnValue(true),
     };
+    moduleMock = {
+      loaded: signal(true),
+      sidebarGroupedByCategory: signal([
+        {
+          category: 'People',
+          items: [
+            { moduleCode: 'EMPLOYEES', name: 'Employees', icon: 'users', route: '/employees' },
+            { moduleCode: 'ATTENDANCE', name: 'Attendance', icon: 'clock', route: '/attendance' },
+          ],
+        },
+        {
+          category: 'Operations',
+          items: [
+            { moduleCode: 'PROJECTS', name: 'Projects', icon: 'folder', route: '/projects' },
+          ],
+        },
+      ]),
+      loadModules: vi.fn().mockReturnValue(of([])),
+      resolveAppRoute: vi.fn((item: any) => `/app${item.route}`),
+    };
     employeesMock = {
-      getEmployees: vi.fn().mockReturnValue(of([{ _id: 'e1', status: 'active' }])),
+      getEmployees: vi.fn().mockReturnValue(
+        of([
+          { _id: 'e1', status: 'active', employmentType: 'full-time', department: { name: 'Engineering' } },
+        ]),
+      ),
     };
     projectsMock = {
       getProjects: vi.fn().mockReturnValue(
@@ -64,12 +100,11 @@ describe('Home', () => {
             {
               _id: 't1',
               title: 'Finalize onboarding flow',
-              status: 'in-progress',
+              status: 'assigned',
               priority: 'high',
               dueDate: new Date(Date.now() + 86_400_000).toISOString(),
               projectId: { projectName: 'JervixOne Launch' },
               assignedTo: { name: 'Bipin Kumar' },
-              timing: { usedMinutes: 15, isTimerRunning: true },
             },
             {
               _id: 't2',
@@ -77,6 +112,7 @@ describe('Home', () => {
               status: 'completed',
               priority: 'low',
               dueDate: new Date().toISOString(),
+              completedAt: new Date().toISOString(),
               projectId: { projectName: 'JervixOne Launch' },
               assignedTo: { name: 'Asha Rao' },
             },
@@ -84,6 +120,25 @@ describe('Home', () => {
         }),
       ),
       getMyTasks: vi.fn().mockReturnValue(of({ data: [] })),
+      startTask: vi.fn().mockReturnValue(
+        of({
+          success: true,
+          message: 'Timer started',
+          data: {
+            _id: 't1',
+            title: 'Finalize onboarding flow',
+            status: 'in-progress',
+            priority: 'high',
+            dueDate: new Date(Date.now() + 86_400_000).toISOString(),
+            projectId: { projectName: 'JervixOne Launch' },
+            assignedTo: { name: 'Bipin Kumar' },
+            timing: { usedMinutes: 0, isTimerRunning: true },
+          },
+        }),
+      ),
+      pauseTask: vi.fn().mockReturnValue(of({ success: true })),
+      resumeTask: vi.fn().mockReturnValue(of({ success: true })),
+      completeTask: vi.fn().mockReturnValue(of({ success: true })),
     };
 
     await TestBed.configureTestingModule({
@@ -92,6 +147,7 @@ describe('Home', () => {
         provideRouter([]),
         { provide: AuthService, useValue: authMock },
         { provide: PermissionService, useValue: permissionMock },
+        { provide: ModuleService, useValue: moduleMock },
         { provide: EmployeesService, useValue: employeesMock },
         { provide: ProjectsService, useValue: projectsMock },
         { provide: TaskAssignmentsService, useValue: tasksMock },
@@ -104,11 +160,14 @@ describe('Home', () => {
     await fixture.whenStable();
   });
 
-  it('should create and render executive header with user greeting', () => {
+  it('should create and render executive header, statistics charts, and interactive service tiles', () => {
     expect(component).toBeTruthy();
     const compiled = fixture.nativeElement as HTMLElement;
     expect(compiled.querySelector('.dash-header h1')?.textContent).toContain('Bipin');
     expect(compiled.querySelector('.dash-header__org')?.textContent).toContain('Jervix Labs');
+    expect(compiled.querySelector('.dash-area-svg')).toBeTruthy();
+    expect(compiled.querySelector('.dash-donut-svg-box svg')).toBeTruthy();
+    expect(compiled.querySelectorAll('.dash-service-tile').length).toBe(3);
   });
 
   it('should render dashboard skeleton and syncing indicator while loading', () => {
@@ -135,15 +194,31 @@ describe('Home', () => {
     loadingFixture.destroy();
   });
 
-  it('should compute completion rate and switch donut mode cleanly', async () => {
-    expect(component.taskCompletionRate).toBe(50);
-    expect(component.donutCenterValue).toBe('50%');
+  it('should filter services by category and switch donut mode cleanly', async () => {
+    const el = fixture.nativeElement as HTMLElement;
+    const filterButtons = el.querySelectorAll('.dash-filter-pill');
+    expect(filterButtons.length).toBe(3);
 
-    const buttons = (fixture.nativeElement as HTMLElement).querySelectorAll('.dash-segmented button');
-    (buttons[1] as HTMLButtonElement).click();
+    (filterButtons[2] as HTMLButtonElement).click();
+    await fixture.whenStable();
+    expect(el.querySelectorAll('.dash-service-tile').length).toBe(1);
+
+    component.setDonutMode('workforce');
+    await fixture.whenStable();
+    expect(component.donutCenterLabel).toBe('Employees');
+    expect(component.donutCenterValue).toBe('1');
+  });
+
+  it('should run inline task start action and update active timers', async () => {
+    const el = fixture.nativeElement as HTMLElement;
+    const startBtn = el.querySelector('.dash-inline-btn--start') as HTMLButtonElement;
+    expect(startBtn).toBeTruthy();
+
+    startBtn.click();
     await fixture.whenStable();
 
-    expect(component.donutCenterLabel).toBe('Projects');
-    expect(component.donutCenterValue).toBe('1');
+    expect(tasksMock.startTask).toHaveBeenCalledWith('t1');
+    expect(component.activeTimers.length).toBe(1);
+    expect(el.querySelector('.dash-notice')?.textContent).toContain('Timer started');
   });
 });
