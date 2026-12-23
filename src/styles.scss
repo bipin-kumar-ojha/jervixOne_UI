@@ -10,6 +10,18 @@
 
 :root {
   --app-font-family: "Inter", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --color-sidebar: #0c1322;
+  --color-surface: #ffffff;
+  --color-bg: #f5f7fa;
+  --color-border: #e6ebf2;
+  --color-border-strong: #cbd5e1;
+  --color-text: #0f172a;
+  --color-text-secondary: #475569;
+  --color-text-muted: #64748b;
+  --color-teal-700: #0d8a78;
+  --color-teal-600: #0f766e;
+  --color-teal-500: #14b8a6;
+  --color-teal-50: #eafaf6;
 }
 
 html {
@@ -210,3 +222,54 @@ button {
 .jervix-alert__cancel { margin-right: 9px; border: 1px solid #dfe4ed; color: #4e5a70; background: #fff; }
 .jervix-alert__input { margin: 18px 0 4px; border: 1px solid #dfe4ed; border-radius: 10px; box-shadow: none; color: #354057; font-size: 0.86rem; }
 .jervix-alert__input:focus { border-color: #6680ed; box-shadow: 0 0 0 3px rgba(61, 94, 231, 0.1); }
+
+/* Shared Jervix loading & shimmer utilities */
+@keyframes jvShimmer {
+  0% { background-position: -200% 0; }
+  100% { background-position: 200% 0; }
+}
+
+@keyframes jvSpin {
+  to { transform: rotate(360deg); }
+}
+
+@keyframes jvFadeIn {
+  from { opacity: 0; transform: translateY(4px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+.jv-fade-in {
+  animation: jvFadeIn 240ms ease both;
+}
+
+.jv-spinner {
+  display: inline-block;
+  width: 14px;
+  height: 14px;
+  border: 2px solid rgba(13, 138, 120, 0.24);
+  border-top-color: #0d8a78;
+  border-radius: 999px;
+  animation: jvSpin 0.75s linear infinite;
+}
+
+.jv-skel {
+  display: block;
+  border-radius: 7px;
+  background: linear-gradient(90deg, #eef2f6 25%, #f8fafc 50%, #eef2f6 75%);
+  background-size: 220% 100%;
+  animation: jvShimmer 1.45s ease-in-out infinite;
+}
+
+.jv-loader-banner {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.65rem;
+  padding: 0.82rem 1rem;
+  border: 1px solid #e6ebf2;
+  border-radius: 14px;
+  background: #ffffff;
+  color: #475569;
+  font-size: 0.82rem;
+  font-weight: 600;
+}

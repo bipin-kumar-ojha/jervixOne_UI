@@ -1,5 +1,5 @@
 import { CommonModule } from '@angular/common';
-import { ChangeDetectorRef, Component, OnDestroy, OnInit, inject } from '@angular/core';
+import { ChangeDetectorRef, Component, OnDestroy, OnInit, inject, signal } from '@angular/core';
 import { RouterModule } from '@angular/router';
 import { catchError, forkJoin, map, of } from 'rxjs';
 import { AuthService } from '../../../../core/services/auth.service';
@@ -25,8 +25,13 @@ interface DashboardProject {
 interface DashboardMetric {
   label: string;
   value: number;
+  suffix?: string;
   support: string;
-  icon: 'employees' | 'projects' | 'tasks' | 'timer';
+  pill: string;
+  pillTone?: 'default' | 'good' | 'warn';
+  icon: 'employees' | 'projects' | 'tasks' | 'timer' | 'completion';
+  route: string;
+  ringPct?: number;
   loading: boolean;
 }
 
@@ -36,6 +41,20 @@ interface QuickAction {
   route: string;
   icon: 'employee' | 'project' | 'task' | 'user';
 }
+
+interface DonutSegment {
+  label: string;
+  value: number;
+  pct: number;
+  color: string;
+  dash: string;
+  offset: number;
+}
+
+type DonutMode = 'tasks' | 'projects';
+
+const MINI_RING_CIRCUMFERENCE = 2 * Math.PI * 17;
+const DONUT_CIRCUMFERENCE = 2 * Math.PI * 60;
 
 @Component({
   selector: 'app-home',
@@ -52,6 +71,7 @@ export class Home implements OnInit, OnDestroy {
   private taskAssignmentsService = inject(TaskAssignmentsService);
 
   readonly today = new Date();
+  readonly miniRingCirc = MINI_RING_CIRCUMFERENCE;
   readonly quickActions: QuickAction[] = [
     {
       label: 'Add Employee',
@@ -91,6 +111,7 @@ export class Home implements OnInit, OnDestroy {
   employeeError = '';
   projectError = '';
   taskError = '';
+  donutMode = signal<DonutMode>('tasks');
   now = Date.now();
   private tasksCapturedAt = Date.now();
   private displayedValues: Record<string, number> = {};
@@ -102,6 +123,10 @@ export class Home implements OnInit, OnDestroy {
     const user = this.authService.getUser();
     this.firstName = user?.name?.trim().split(/\s+/)[0] || 'there';
     this.orgName = user?.organization?.name || localStorage.getItem('org_name') || 'Your organization';
+
+    if (!this.can('taskAssignments.view') && this.can('projects.view')) {
+      this.donutMode.set('projects');
+    }
 
     this.loadDashboard();
     this.timerId = setInterval(() => {
@@ -120,6 +145,22 @@ export class Home implements OnInit, OnDestroy {
     return this.permissionService.has(permission);
   }
 
+  get isAnyLoading(): boolean {
+    return this.employeeLoading || this.projectLoading || this.taskLoading;
+  }
+
+  get isInitialLoading(): boolean {
+    return (
+      this.isAnyLoading &&
+      !this.employees.length &&
+      !this.projects.length &&
+      !this.tasks.length &&
+      !this.employeeError &&
+      !this.projectError &&
+      !this.taskError
+    );
+  }
+
   get greeting(): string {
     const hour = this.today.getHours();
     if (hour < 12) return 'Good morning';
@@ -131,6 +172,29 @@ export class Home implements OnInit, OnDestroy {
     return this.quickActions.filter((action) => this.can(action.permission));
   }
 
+  get primaryQuickAction(): QuickAction | null {
+    return this.visibleQuickActions[0] ?? null;
+  }
+
+  get secondaryQuickActions(): QuickAction[] {
+    return this.visibleQuickActions.slice(1);
+  }
+
+  get completedTasks(): ApiTask[] {
+    return this.tasks.filter((task) => task.status === 'completed');
+  }
+
+  get taskCompletionRate(): number {
+    if (this.tasks.length) {
+      return Math.round((this.completedTasks.length / this.tasks.length) * 100);
+    }
+    if (this.projectProgress.length) {
+      const totalPct = this.projectProgress.reduce((sum, item) => sum + item.progress, 0);
+      return Math.round(totalPct / this.projectProgress.length);
+    }
+    return 0;
+  }
+
   get metrics(): DashboardMetric[] {
     const metrics: DashboardMetric[] = [];
 
@@ -139,7 +203,9 @@ export class Home implements OnInit, OnDestroy {
         label: 'Total Employees',
         value: this.employees.length,
         support: `${this.activeEmployees} active team members`,
+        pill: 'Live',
         icon: 'employees',
+        route: '/app/organizations/employees',
         loading: this.employeeLoading,
       });
     }
@@ -148,8 +214,10 @@ export class Home implements OnInit, OnDestroy {
       metrics.push({
         label: 'Active Projects',
         value: this.activeProjects.length,
-        support: `${this.projects.length} projects in your workspace`,
+        support: `${this.projects.length} projects in workspace`,
+        pill: this.projectProgress.length ? `${this.projectProgress.length} tracked` : 'Workspace',
         icon: 'projects',
+        route: '/app/operations/projects',
         loading: this.projectLoading,
       });
     }
@@ -157,23 +225,41 @@ export class Home implements OnInit, OnDestroy {
     if (this.can('taskAssignments.view')) {
       metrics.push(
         {
+          label: 'Task Completion',
+          value: this.taskCompletionRate,
+          suffix: '%',
+          support: `${this.completedTasks.length} of ${this.tasks.length} tasks completed`,
+          pill: 'Health',
+          pillTone: this.taskCompletionRate >= 75 || !this.tasks.length ? 'good' : 'default',
+          icon: 'completion',
+          route: '/app/operations/task-assignments',
+          ringPct: this.taskCompletionRate,
+          loading: this.taskLoading,
+        },
+        {
           label: 'Open Tasks',
           value: this.openTasks.length,
-          support: `${this.dueSoonTasks.length} due within seven days`,
+          support: `${this.dueSoonTasks.length} due within 7 days`,
+          pill: this.dueSoonTasks.length ? `${this.dueSoonTasks.length} due soon` : 'Queue',
+          pillTone: this.dueSoonTasks.some((t) => this.isOverdue(t.dueDate)) ? 'warn' : 'default',
           icon: 'tasks',
+          route: '/app/operations/task-assignments',
           loading: this.taskLoading,
         },
         {
           label: 'Active Timers',
           value: this.activeTimers.length,
           support: this.activeTimers.length ? 'Work currently in progress' : 'No timers running now',
+          pill: this.activeTimers.length ? 'Running' : 'Idle',
+          pillTone: this.activeTimers.length ? 'good' : 'default',
           icon: 'timer',
+          route: '/app/operations/task-assignments',
           loading: this.taskLoading,
         },
       );
     }
 
-    return metrics.slice(0, 4);
+    return metrics.slice(0, 5);
   }
 
   get activeEmployees(): number {
@@ -211,6 +297,86 @@ export class Home implements OnInit, OnDestroy {
       .slice(0, 5);
   }
 
+  get donutCenterValue(): string {
+    if (this.donutMode() === 'projects') {
+      return String(this.projects.length);
+    }
+    return this.tasks.length ? `${this.taskCompletionRate}%` : '0%';
+  }
+
+  get donutCenterLabel(): string {
+    return this.donutMode() === 'projects' ? 'Projects' : 'Completed';
+  }
+
+  get donutTotal(): number {
+    if (this.donutMode() === 'projects') {
+      return this.projects.length;
+    }
+    return this.tasks.length;
+  }
+
+  get donutSegments(): DonutSegment[] {
+    const raw =
+      this.donutMode() === 'projects'
+        ? [
+            {
+              label: 'Active',
+              value: this.projects.filter((p) => p.status === 'active').length,
+              color: '#0d8a78',
+            },
+            {
+              label: 'Completed',
+              value: this.projects.filter((p) => p.status === 'completed').length,
+              color: '#10b981',
+            },
+            {
+              label: 'On Hold',
+              value: this.projects.filter((p) => p.status === 'on-hold').length,
+              color: '#f59e0b',
+            },
+            {
+              label: 'Other',
+              value: this.projects.filter(
+                (p) => p.status !== 'active' && p.status !== 'completed' && p.status !== 'on-hold'
+              ).length,
+              color: '#94a3b8',
+            },
+          ]
+        : [
+            {
+              label: 'Completed',
+              value: this.completedTasks.length,
+              color: '#10b981',
+            },
+            {
+              label: 'In Progress',
+              value: this.tasks.filter((t) => t.status === 'in-progress').length,
+              color: '#0d8a78',
+            },
+            {
+              label: 'Pending',
+              value: this.tasks.filter((t) => t.status !== 'completed' && t.status !== 'in-progress').length,
+              color: '#2563eb',
+            },
+          ];
+
+    const total = raw.reduce((sum, item) => sum + item.value, 0);
+    let cumulative = 0;
+
+    return raw.map((item) => {
+      const frac = total > 0 ? item.value / total : 0;
+      const dashLen = frac * DONUT_CIRCUMFERENCE;
+      const offset = -cumulative * DONUT_CIRCUMFERENCE;
+      cumulative += frac;
+      return {
+        ...item,
+        pct: total > 0 ? Math.round(frac * 100) : 0,
+        dash: `${dashLen} ${DONUT_CIRCUMFERENCE - dashLen}`,
+        offset,
+      };
+    });
+  }
+
   get workspaceSummary(): string {
     if (this.employeeLoading || this.projectLoading || this.taskLoading) {
       return `We're preparing the latest view of ${this.orgName}.`;
@@ -225,6 +391,27 @@ export class Home implements OnInit, OnDestroy {
     if (parts.length === 1) return `You have visibility into ${parts[0]}.`;
 
     return `Your workspace has ${parts.slice(0, -1).join(', ')} and ${parts.at(-1)}.`;
+  }
+
+  setDonutMode(mode: DonutMode): void {
+    this.donutMode.set(mode);
+  }
+
+  miniRingOffset(pct: number): number {
+    const clamped = Math.max(0, Math.min(100, pct));
+    return MINI_RING_CIRCUMFERENCE - (clamped / 100) * MINI_RING_CIRCUMFERENCE;
+  }
+
+  deadlineBucket(dateStr: string): 'overdue' | 'today' | 'upcoming' {
+    const parsed = this.parseDate(dateStr);
+    if (!parsed) return 'upcoming';
+    const now = new Date();
+    const startToday = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
+    const endToday = startToday + 86_400_000;
+    const t = parsed.getTime();
+    if (t < startToday) return 'overdue';
+    if (t < endToday) return 'today';
+    return 'upcoming';
   }
 
   loadDashboard(): void {
@@ -297,6 +484,7 @@ export class Home implements OnInit, OnDestroy {
     this.tasks = tasks || [];
     this.tasksCapturedAt = Date.now();
     this.taskLoading = false;
+    this.animateMetric('Task Completion', this.taskCompletionRate);
     this.animateMetric('Open Tasks', this.openTasks.length);
     this.animateMetric('Active Timers', this.activeTimers.length);
     this.refreshView();

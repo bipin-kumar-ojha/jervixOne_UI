@@ -1,264 +1,701 @@
-<main class="dashboard">
-  <section class="welcome" aria-labelledby="dashboard-title">
-    <div class="welcome__pattern" aria-hidden="true"></div>
-    <div class="welcome__content">
-      <p class="welcome__date">{{ today | date: 'EEEE, d MMMM y' }}</p>
-      <h1 id="dashboard-title">{{ greeting }}, {{ firstName }}</h1>
-      <p class="welcome__summary">{{ workspaceSummary }}</p>
+<main class="dash-page">
+  <!-- Open Borderless Ambient Executive Header -->
+  <header class="dash-header" [class.is-loading]="isAnyLoading" aria-labelledby="dashboard-title">
+    <div class="dash-header__left">
+      <div class="dash-header__eyebrow">
+        <span class="dash-header__dot" aria-hidden="true"></span>
+        <span>{{ today | date: 'EEEE, dd MMM y' }}</span>
+        <span class="dash-header__org">{{ orgName }}</span>
+        @if (isAnyLoading) {
+          <span class="dash-loading-pill">
+            <span class="dash-spinner" aria-hidden="true"></span>
+            <span>Syncing</span>
+          </span>
+        }
+      </div>
 
-      @if (visibleQuickActions.length) {
-        <nav class="quick-actions" aria-label="Quick actions">
-          @for (action of visibleQuickActions; track action.label) {
-            <a class="quick-action" [routerLink]="action.route">
-              <span class="quick-action__icon" [attr.data-icon]="action.icon" aria-hidden="true"></span>
-              <span>{{ action.label }}</span>
+      <h1 id="dashboard-title">
+        {{ greeting }}, <span>{{ firstName }}</span>
+      </h1>
+
+      <div class="dash-header__stats">
+        @if (isInitialLoading) {
+          <span class="dash-header__stat-pill">Fetching latest workspace metrics...</span>
+        } @else {
+          @if (can('employee.view')) {
+            <a routerLink="/app/organizations/employees" class="dash-header__stat-pill">
+              <b>{{ activeEmployees }}</b> active team
             </a>
           }
-        </nav>
-      }
-    </div>
-
-    <div class="welcome__organization">
-      <span class="welcome__organization-mark" aria-hidden="true">{{ initials(orgName) }}</span>
-      <span>
-        <small>Workspace</small>
-        <strong>{{ orgName }}</strong>
-      </span>
-    </div>
-  </section>
-
-  @if (metrics.length) {
-    <section class="metrics" aria-label="Workspace summary">
-      @for (metric of metrics; track metric.label; let index = $index) {
-        <article class="metric-card" [style.--entry-order]="index">
-          @if (metric.loading) {
-            <div class="skeleton skeleton--icon"></div>
-            <div class="skeleton skeleton--line"></div>
-            <div class="skeleton skeleton--value"></div>
-          } @else {
-            <div class="metric-card__top">
-              <span class="metric-card__icon" [attr.data-icon]="metric.icon" aria-hidden="true"></span>
-              <span class="metric-card__status">Live</span>
-            </div>
-            <p>{{ metric.label }}</p>
-            <strong class="metric-card__value">{{ displayedMetricValue(metric) }}</strong>
-            <small>{{ metric.support }}</small>
+          @if (can('projects.view')) {
+            <a routerLink="/app/operations/projects" class="dash-header__stat-pill">
+              <b>{{ activeProjects.length }}</b> active projects
+            </a>
           }
-        </article>
-      }
-    </section>
-  }
+          @if (can('taskAssignments.view')) {
+            <a routerLink="/app/operations/task-assignments" class="dash-header__stat-pill">
+              <b>{{ openTasks.length }}</b> open tasks
+            </a>
+            <a routerLink="/app/operations/task-assignments" class="dash-header__stat-pill">
+              <b>{{ dueSoonTasks.length }}</b> due soon
+            </a>
+          }
+          @if (!can('employee.view') && !can('projects.view') && !can('taskAssignments.view')) {
+            <span class="dash-header__stat-pill">{{ workspaceSummary }}</span>
+          }
+        }
+      </div>
+    </div>
 
-  <section class="dashboard-grid">
-    <div class="dashboard-grid__main">
-      @if (can('projects.view')) {
-        <article class="dashboard-card projects-card">
-          <header class="card-header">
-            <div>
-              <p class="card-kicker">Delivery overview</p>
-              <h2>Project progress</h2>
-            </div>
-            <a routerLink="/app/operations/projects">View all <span aria-hidden="true">→</span></a>
-          </header>
+    <div class="dash-header__actions">
+      <div class="dash-action-dock" role="toolbar" aria-label="Quick workspace actions">
+        <button
+          type="button"
+          class="dash-action-btn dash-action-btn--ghost"
+          (click)="loadDashboard()"
+          [disabled]="isAnyLoading"
+        >
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8" />
+            <path d="M21 3v5h-5" />
+          </svg>
+          <span>{{ isAnyLoading ? 'Syncing...' : 'Refresh' }}</span>
+        </button>
 
-          @if (projectLoading) {
-            <div class="list-skeleton" aria-label="Loading projects">
-              @for (item of [1, 2, 3]; track item) {
-                <div class="skeleton skeleton--project"></div>
+        @for (action of secondaryQuickActions; track action.label) {
+          <span class="dash-dock-sep" aria-hidden="true"></span>
+          <a [routerLink]="action.route" class="dash-action-btn dash-action-btn--ghost">
+            @switch (action.icon) {
+              @case ('project') {
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M20 7h-9" />
+                  <path d="M14 17H5" />
+                  <circle cx="17" cy="17" r="3" />
+                  <circle cx="7" cy="7" r="3" />
+                </svg>
               }
-            </div>
-          } @else if (projectError) {
-            <div class="state state--error">
-              <span class="state__icon" aria-hidden="true">!</span>
-              <div><strong>Projects unavailable</strong><p>{{ projectError }}</p></div>
-              <button type="button" (click)="loadProjects()">Retry</button>
-            </div>
-          } @else if (!projectProgress.length) {
-            <div class="state">
-              <span class="state__icon" aria-hidden="true">◇</span>
-              <div><strong>No projects yet</strong><p>Projects will appear here once they are created.</p></div>
-            </div>
-          } @else {
-            <div class="project-list">
-              @for (item of projectProgress; track item.project._id || item.project.projectName; let index = $index) {
-                <div class="project-row" [style.--entry-order]="index">
-                  <div class="project-row__heading">
-                    <div>
-                      <h3>{{ item.project.projectName || 'Untitled project' }}</h3>
-                      <span class="status-badge" [attr.data-status]="item.project.status">
-                        {{ projectStatus(item.project) }}
-                      </span>
-                    </div>
-                    <strong>{{ item.progress }}%</strong>
-                  </div>
+              @case ('task') {
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M9 11l3 3L22 4" />
+                  <path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11" />
+                </svg>
+              }
+              @case ('user') {
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" />
+                  <circle cx="9" cy="7" r="4" />
+                  <line x1="19" y1="8" x2="19" y2="14" />
+                  <line x1="22" y1="11" x2="16" y2="11" />
+                </svg>
+              }
+              @default {
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" />
+                  <circle cx="9" cy="7" r="4" />
+                  <path d="M22 21v-2a4 4 0 0 0-3-3.87" />
+                </svg>
+              }
+            }
+            <span>{{ action.label }}</span>
+          </a>
+        }
+      </div>
 
-                  <div
-                    class="progress-track"
-                    role="progressbar"
-                    [attr.aria-label]="item.project.projectName + ' progress'"
-                    [attr.aria-valuenow]="item.progress"
-                    aria-valuemin="0"
-                    aria-valuemax="100"
-                  >
-                    <span [style.--progress]="item.progress + '%'" ></span>
-                  </div>
+      @if (primaryQuickAction; as cta) {
+        <a [routerLink]="cta.route" class="dash-action-btn dash-action-btn--primary">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <line x1="12" y1="5" x2="12" y2="19" />
+            <line x1="5" y1="12" x2="19" y2="12" />
+          </svg>
+          <span>{{ cta.label }}</span>
+        </a>
+      }
+    </div>
+  </header>
 
-                  <div class="project-row__meta">
-                    <span
-                      class="deadline"
-                      [class.deadline--soon]="projectDeadlineState(item.project) === 'soon'"
-                      [class.deadline--overdue]="projectDeadlineState(item.project) === 'overdue'"
-                    >
-                      Due {{ item.project.deliveryDate ? (item.project.deliveryDate | date: 'd MMM y') : 'not set' }}
-                    </span>
-                    <span>{{ item.summary?.employees?.length || 0 }} team members</span>
-                    @if (item.project._id) {
-                      <a [routerLink]="['/app/operations/projects', item.project._id]" [attr.aria-label]="'View ' + item.project.projectName">
-                        View project
-                      </a>
-                    }
+  @if (isInitialLoading) {
+    <!-- Full Dashboard Skeleton Matching jervix-campaign-ui -->
+    <div class="dash-skeleton-wrap" aria-busy="true" aria-label="Loading dashboard data">
+      <div class="dash-loader-banner" role="status">
+        <span class="dash-spinner" aria-hidden="true"></span>
+        <span>Syncing employees, projects, tasks, and live workspace timers...</span>
+      </div>
+
+      @if (metrics.length) {
+        <section class="dash-kpi-grid" aria-hidden="true">
+          @for (item of metrics; track item.label) {
+            <div class="dash-kpi">
+              <div class="dash-kpi__top">
+                <span class="dash-skel dash-skel--icon"></span>
+                <span class="dash-skel dash-skel--pill"></span>
+              </div>
+              <span class="dash-skel" style="height: 12px; width: 62%;"></span>
+              <span class="dash-skel" style="height: 28px; width: 44%; margin-top: 0.45rem;"></span>
+              <span class="dash-skel" style="height: 11px; width: 78%; margin-top: 0.6rem;"></span>
+            </div>
+          }
+        </section>
+      }
+
+      <section class="dash-charts-grid" aria-hidden="true">
+        <article class="dash-panel">
+          <div class="dash-panel__head">
+            <div class="dash-skel-stack">
+              <span class="dash-skel" style="height: 10px; width: 110px;"></span>
+              <span class="dash-skel" style="height: 18px; width: 185px;"></span>
+            </div>
+            <span class="dash-skel" style="height: 24px; width: 72px;"></span>
+          </div>
+          <div class="dash-skel-bars">
+            @for (h of [42, 70, 52, 86, 60, 94, 48, 76]; track $index) {
+              <span class="dash-skel" [style.height.%]="h"></span>
+            }
+          </div>
+        </article>
+
+        <article class="dash-panel">
+          <div class="dash-panel__head">
+            <div class="dash-skel-stack">
+              <span class="dash-skel" style="height: 10px; width: 92px;"></span>
+              <span class="dash-skel" style="height: 18px; width: 150px;"></span>
+            </div>
+            <span class="dash-skel" style="height: 28px; width: 118px;"></span>
+          </div>
+          <div class="dash-donut-wrap">
+            <span class="dash-skel dash-skel--circle" style="height: 148px; width: 148px;"></span>
+            <div class="dash-skel-legend">
+              <span class="dash-skel" style="height: 14px; width: 90%;"></span>
+              <span class="dash-skel" style="height: 14px; width: 75%;"></span>
+              <span class="dash-skel" style="height: 14px; width: 82%;"></span>
+            </div>
+          </div>
+        </article>
+      </section>
+
+      <section class="dash-lower-grid" aria-hidden="true">
+        @for (col of [0, 1]; track col) {
+          <article class="dash-panel">
+            <div class="dash-panel__head">
+              <div class="dash-skel-stack">
+                <span class="dash-skel" style="height: 10px; width: 100px;"></span>
+                <span class="dash-skel" style="height: 18px; width: 165px;"></span>
+              </div>
+              <span class="dash-skel" style="height: 14px; width: 68px;"></span>
+            </div>
+            <div class="dash-skel-rows">
+              @for (row of [1, 2, 3]; track row) {
+                <div class="dash-skel-row">
+                  <div class="dash-skel-row__left">
+                    <span class="dash-skel" style="height: 13px; width: 64%;"></span>
+                    <span class="dash-skel" style="height: 10px; width: 42%;"></span>
                   </div>
+                  <span class="dash-skel dash-skel--pill"></span>
+                  <span class="dash-skel" style="height: 26px; width: 62px;"></span>
                 </div>
               }
             </div>
-          }
-        </article>
+          </article>
+        }
+      </section>
+    </div>
+  } @else {
+    <div class="dash-fade-in dash-content">
+      @if (isAnyLoading) {
+        <div class="dash-loader-banner" role="status">
+          <span class="dash-spinner" aria-hidden="true"></span>
+          <span>Refreshing workspace metrics...</span>
+        </div>
       }
 
-      @if (can('taskAssignments.view')) {
-        <article class="dashboard-card tasks-card">
-          <header class="card-header">
-            <div>
-              <p class="card-kicker">Your focus</p>
-              <h2>Open task assignments</h2>
-            </div>
-            <a routerLink="/app/operations/task-assignments">View all <span aria-hidden="true">→</span></a>
-          </header>
-
-          @if (taskLoading) {
-            <div class="list-skeleton" aria-label="Loading tasks">
-              @for (item of [1, 2, 3]; track item) {
-                <div class="skeleton skeleton--row"></div>
-              }
-            </div>
-          } @else if (taskError) {
-            <div class="state state--error">
-              <span class="state__icon" aria-hidden="true">!</span>
-              <div><strong>Tasks unavailable</strong><p>{{ taskError }}</p></div>
-              <button type="button" (click)="loadTasks()">Retry</button>
-            </div>
-          } @else if (!openTasks.length) {
-            <div class="state">
-              <span class="state__icon state__icon--success" aria-hidden="true">✓</span>
-              <div><strong>You're all caught up</strong><p>No open task assignments right now.</p></div>
-            </div>
-          } @else {
-            <div class="task-list">
-              @for (task of openTasks.slice(0, 5); track task._id; let index = $index) {
-                <a class="task-row" routerLink="/app/operations/task-assignments" [style.--entry-order]="index">
-                  <span class="priority-dot" [attr.data-priority]="task.priority" aria-hidden="true"></span>
-                  <span class="task-row__body">
-                    <strong>{{ task.title || 'Untitled task' }}</strong>
-                    <small>{{ taskProject(task) }} · {{ taskAssignee(task) }}</small>
+      <!-- KPI Strip -->
+      @if (metrics.length) {
+        <section class="dash-kpi-grid" aria-label="Workspace KPI metrics">
+          @for (metric of metrics; track metric.label) {
+            <a
+              [routerLink]="metric.route"
+              class="dash-kpi"
+              [class.dash-kpi--warn]="metric.pillTone === 'warn'"
+            >
+              @if (metric.loading) {
+                <div class="dash-kpi__top">
+                  <span class="dash-skel dash-skel--icon"></span>
+                  <span class="dash-skel dash-skel--pill"></span>
+                </div>
+                <span class="dash-skel" style="height: 12px; width: 62%;"></span>
+                <span class="dash-skel" style="height: 28px; width: 44%; margin-top: 0.45rem;"></span>
+                <span class="dash-skel" style="height: 11px; width: 78%; margin-top: 0.6rem;"></span>
+              } @else {
+                <div class="dash-kpi__top">
+                  <span
+                    class="dash-kpi__icon"
+                    [class.dash-kpi__icon--teal]="metric.icon === 'employees'"
+                    [class.dash-kpi__icon--blue]="metric.icon === 'projects'"
+                    [class.dash-kpi__icon--emerald]="metric.icon === 'completion'"
+                    [class.dash-kpi__icon--indigo]="metric.icon === 'tasks'"
+                    [class.dash-kpi__icon--amber]="metric.icon === 'timer'"
+                    aria-hidden="true"
+                  >
+                    @switch (metric.icon) {
+                      @case ('employees') {
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                          <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" />
+                          <circle cx="9" cy="7" r="4" />
+                          <path d="M22 21v-2a4 4 0 0 0-3-3.87" />
+                          <path d="M16 3.13a4 4 0 0 1 0 7.75" />
+                        </svg>
+                      }
+                      @case ('projects') {
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                          <rect x="3" y="3" width="7" height="7" rx="1" />
+                          <rect x="14" y="3" width="7" height="7" rx="1" />
+                          <rect x="14" y="14" width="7" height="7" rx="1" />
+                          <rect x="3" y="14" width="7" height="7" rx="1" />
+                        </svg>
+                      }
+                      @case ('completion') {
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                          <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14" />
+                          <polyline points="22 4 12 14.01 9 11.01" />
+                        </svg>
+                      }
+                      @case ('tasks') {
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                          <path d="M9 11l3 3L22 4" />
+                          <path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11" />
+                        </svg>
+                      }
+                      @case ('timer') {
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                          <circle cx="12" cy="12" r="10" />
+                          <polyline points="12 6 12 12 16 14" />
+                        </svg>
+                      }
+                    }
                   </span>
-                  <span class="task-row__status">{{ task.status.replace('-', ' ') }}</span>
-                  <time [class.is-overdue]="isOverdue(task.dueDate)">
-                    {{ task.dueDate ? (task.dueDate | date: 'd MMM') : 'No due date' }}
-                  </time>
-                </a>
+
+                  <span
+                    class="dash-kpi__pill"
+                    [class.dash-kpi__pill--good]="metric.pillTone === 'good'"
+                    [class.dash-kpi__pill--warn]="metric.pillTone === 'warn'"
+                  >
+                    {{ metric.pill }}
+                  </span>
+                </div>
+
+                @if (metric.ringPct !== undefined) {
+                  <div class="dash-kpi__body">
+                    <div>
+                      <span class="dash-kpi__label">{{ metric.label }}</span>
+                      <strong class="dash-kpi__value">{{ displayedMetricValue(metric) }}{{ metric.suffix }}</strong>
+                    </div>
+                    <svg class="dash-ring-mini" viewBox="0 0 44 44" aria-hidden="true">
+                      <circle cx="22" cy="22" r="17" fill="none" stroke="#e2e8f0" stroke-width="4.5" />
+                      <circle
+                        cx="22"
+                        cy="22"
+                        r="17"
+                        fill="none"
+                        [attr.stroke]="metric.ringPct >= 75 || !tasks.length ? '#10b981' : '#f59e0b'"
+                        stroke-width="4.5"
+                        stroke-linecap="round"
+                        [attr.stroke-dasharray]="miniRingCirc"
+                        [attr.stroke-dashoffset]="miniRingOffset(metric.ringPct)"
+                        transform="rotate(-90 22 22)"
+                      />
+                    </svg>
+                  </div>
+                } @else {
+                  <span class="dash-kpi__label">{{ metric.label }}</span>
+                  <strong class="dash-kpi__value">{{ displayedMetricValue(metric) }}{{ metric.suffix || '' }}</strong>
+                }
+
+                <span class="dash-kpi__foot">{{ metric.support }}</span>
+              }
+            </a>
+          }
+        </section>
+      }
+
+      <!-- Primary Analytics Row: Project Delivery Progress + Distribution Donut -->
+      @if (can('projects.view') || can('taskAssignments.view')) {
+        <section class="dash-charts-grid" aria-label="Workspace delivery analytics">
+          @if (can('projects.view')) {
+            <article class="dash-panel">
+              <div class="dash-panel__head">
+                <div>
+                  <span class="dash-panel__kicker">Delivery Overview</span>
+                  <h2>Project progress</h2>
+                  <p class="dash-panel__sub">Completion progress across active organization projects</p>
+                </div>
+                <a routerLink="/app/operations/projects" class="dash-view-all">View all →</a>
+              </div>
+
+              @if (projectLoading) {
+                <div class="dash-skel-rows" aria-label="Loading projects">
+                  @for (item of [1, 2, 3]; track item) {
+                    <div class="dash-skel-row">
+                      <div class="dash-skel-row__left">
+                        <span class="dash-skel" style="height: 13px; width: 56%;"></span>
+                        <span class="dash-skel" style="height: 8px; width: 100%;"></span>
+                      </div>
+                      <span class="dash-skel dash-skel--pill"></span>
+                    </div>
+                  }
+                </div>
+              } @else if (projectError) {
+                <div class="dash-empty-box dash-empty-box--error">
+                  <div class="dash-empty-box__text">
+                    <strong>Projects unavailable</strong>
+                    <span>{{ projectError }}</span>
+                  </div>
+                  <button type="button" class="dash-link-btn" (click)="loadProjects()">Retry</button>
+                </div>
+              } @else if (!projectProgress.length) {
+                <div class="dash-empty-box">
+                  <div class="dash-empty-box__text">
+                    <strong>No projects yet</strong>
+                    <span>Projects will appear here once created in Operations.</span>
+                  </div>
+                  <a routerLink="/app/operations/projects" class="dash-link-btn">Open projects →</a>
+                </div>
+              } @else {
+                <div class="dash-hbar-list">
+                  @for (item of projectProgress; track item.project._id || item.project.projectName) {
+                    <div class="dash-hbar-row">
+                      <div class="dash-hbar-row__top">
+                        <div class="dash-project-title">
+                          <strong>{{ item.project.projectName || 'Untitled project' }}</strong>
+                          <span
+                            class="dash-pill"
+                            [class.dash-pill--sending]="item.project.status === 'active'"
+                            [class.dash-pill--draft]="item.project.status === 'on-hold'"
+                          >
+                            {{ projectStatus(item.project) }}
+                          </span>
+                        </div>
+                        <span class="dash-project-stats">
+                          <b>{{ item.progress }}%</b>
+                          <span class="dash-project-meta">
+                            {{ item.summary?.employees?.length || 0 }} members ·
+                            <span
+                              [class.is-overdue]="projectDeadlineState(item.project) === 'overdue'"
+                              [class.is-soon]="projectDeadlineState(item.project) === 'soon'"
+                            >
+                              Due {{ item.project.deliveryDate ? (item.project.deliveryDate | date: 'd MMM y') : 'not set' }}
+                            </span>
+                          </span>
+                          @if (item.project._id) {
+                            <a [routerLink]="['/app/operations/projects', item.project._id]" class="dash-hbar-link">
+                              Open →
+                            </a>
+                          }
+                        </span>
+                      </div>
+                      <div
+                        class="dash-hbar-track"
+                        role="progressbar"
+                        [attr.aria-label]="item.project.projectName + ' progress'"
+                        [attr.aria-valuenow]="item.progress"
+                        aria-valuemin="0"
+                        aria-valuemax="100"
+                      >
+                        <div
+                          class="dash-hbar-fill"
+                          [style.width.%]="item.progress > 0 ? item.progress : 2"
+                        ></div>
+                      </div>
+                    </div>
+                  }
+                </div>
+              }
+            </article>
+          }
+
+          <article class="dash-panel">
+            <div class="dash-panel__head">
+              <div>
+                <span class="dash-panel__kicker">Distribution</span>
+                <h2>{{ donutMode() === 'projects' ? 'Projects status' : 'Tasks breakdown' }}</h2>
+              </div>
+
+              @if (can('taskAssignments.view') && can('projects.view')) {
+                <div class="dash-segmented" role="tablist" aria-label="Breakdown mode">
+                  <button
+                    type="button"
+                    [class.is-active]="donutMode() === 'tasks'"
+                    (click)="setDonutMode('tasks')"
+                  >
+                    Tasks
+                  </button>
+                  <button
+                    type="button"
+                    [class.is-active]="donutMode() === 'projects'"
+                    (click)="setDonutMode('projects')"
+                  >
+                    Projects
+                  </button>
+                </div>
               }
             </div>
-          }
-        </article>
+
+            @if ((donutMode() === 'tasks' && taskLoading) || (donutMode() === 'projects' && projectLoading)) {
+              <div class="dash-donut-wrap">
+                <span class="dash-skel dash-skel--circle" style="height: 148px; width: 148px;"></span>
+                <div class="dash-skel-legend">
+                  <span class="dash-skel" style="height: 14px; width: 90%;"></span>
+                  <span class="dash-skel" style="height: 14px; width: 75%;"></span>
+                  <span class="dash-skel" style="height: 14px; width: 82%;"></span>
+                </div>
+              </div>
+            } @else {
+              <div class="dash-donut-wrap">
+                <div class="dash-donut-svg-box">
+                  <svg viewBox="0 0 158 158" role="img" [attr.aria-label]="donutCenterLabel">
+                    <circle cx="79" cy="79" r="60" fill="none" stroke="#eef2f6" stroke-width="18" />
+                    @if (donutTotal > 0) {
+                      @for (seg of donutSegments; track seg.label) {
+                        @if (seg.value > 0) {
+                          <circle
+                            cx="79"
+                            cy="79"
+                            r="60"
+                            fill="none"
+                            [attr.stroke]="seg.color"
+                            stroke-width="18"
+                            [attr.stroke-dasharray]="seg.dash"
+                            [attr.stroke-dashoffset]="seg.offset"
+                            transform="rotate(-90 79 79)"
+                          />
+                        }
+                      }
+                    }
+                  </svg>
+                  <div class="dash-donut-center">
+                    <strong>{{ donutCenterValue }}</strong>
+                    <span>{{ donutCenterLabel }}</span>
+                  </div>
+                </div>
+
+                <div class="dash-donut-legend">
+                  @for (seg of donutSegments; track seg.label) {
+                    <div class="dash-donut-row">
+                      <span class="dash-donut-row__left">
+                        <span class="dash-legend-dot" [style.background]="seg.color"></span>
+                        <span>{{ seg.label }}</span>
+                      </span>
+                      <strong>
+                        {{ seg.value }} <span class="dash-donut-pct">({{ seg.pct }}%)</span>
+                      </strong>
+                    </div>
+                  }
+                </div>
+              </div>
+            }
+          </article>
+        </section>
+      }
+
+      <!-- Lower Structured Workspace Grid -->
+      @if (can('taskAssignments.view')) {
+        <section class="dash-lower-grid" aria-label="Tasks, timers, and deadlines">
+          <!-- Open Task Assignments -->
+          <article class="dash-panel">
+            <div class="dash-panel__head">
+              <div>
+                <span class="dash-panel__kicker">Your Focus</span>
+                <h2>Open task assignments</h2>
+              </div>
+              <a routerLink="/app/operations/task-assignments" class="dash-view-all">View all →</a>
+            </div>
+
+            @if (taskLoading) {
+              <div class="dash-skel-rows" aria-label="Loading tasks">
+                @for (item of [1, 2, 3]; track item) {
+                  <div class="dash-skel-row">
+                    <div class="dash-skel-row__left">
+                      <span class="dash-skel" style="height: 13px; width: 62%;"></span>
+                      <span class="dash-skel" style="height: 10px; width: 45%;"></span>
+                    </div>
+                    <span class="dash-skel dash-skel--pill"></span>
+                  </div>
+                }
+              </div>
+            } @else if (taskError) {
+              <div class="dash-empty-box dash-empty-box--error">
+                <div class="dash-empty-box__text">
+                  <strong>Tasks unavailable</strong>
+                  <span>{{ taskError }}</span>
+                </div>
+                <button type="button" class="dash-link-btn" (click)="loadTasks()">Retry</button>
+              </div>
+            } @else if (!openTasks.length) {
+              <div class="dash-empty-box">
+                <div class="dash-empty-box__text">
+                  <strong>You're all caught up</strong>
+                  <span>No open task assignments right now.</span>
+                </div>
+              </div>
+            } @else {
+              <div class="dash-mini-list">
+                @for (task of openTasks.slice(0, 5); track task._id) {
+                  <a routerLink="/app/operations/task-assignments" class="dash-mini-row">
+                    <div class="dash-mini-row__lead">
+                      <span class="priority-dot" [attr.data-priority]="task.priority" aria-hidden="true"></span>
+                      <div class="dash-mini-row__main">
+                        <strong>{{ task.title || 'Untitled task' }}</strong>
+                        <span>{{ taskProject(task) }} · {{ taskAssignee(task) }}</span>
+                      </div>
+                    </div>
+                    <div class="dash-mini-row__right">
+                      <span class="dash-pill dash-pill--neutral">{{ task.status.replace('-', ' ') }}</span>
+                      <time class="dash-mini-date" [class.is-overdue]="isOverdue(task.dueDate)">
+                        {{ task.dueDate ? (task.dueDate | date: 'd MMM') : 'No due date' }}
+                      </time>
+                    </div>
+                  </a>
+                }
+              </div>
+            }
+
+            <div class="dash-panel-foot">
+              <span>{{ openTasks.length }} open · {{ completedTasks.length }} completed</span>
+              <a routerLink="/app/operations/task-assignments" class="dash-view-all">Manage tasks →</a>
+            </div>
+          </article>
+
+          <!-- Right Column: Active Timers & Upcoming Deadlines -->
+          <div class="dash-side-stack">
+            <article class="dash-panel">
+              <div class="dash-panel__head">
+                <div>
+                  <span class="dash-panel__kicker">Live Now</span>
+                  <h2>Active timers</h2>
+                </div>
+                @if (activeTimers.length) {
+                  <span class="live-label"><span></span>{{ activeTimers.length }} running</span>
+                }
+              </div>
+
+              @if (taskLoading) {
+                <div class="dash-skel-rows">
+                  <div class="dash-skel-row">
+                    <div class="dash-skel-row__left">
+                      <span class="dash-skel" style="height: 13px; width: 55%;"></span>
+                      <span class="dash-skel" style="height: 10px; width: 38%;"></span>
+                    </div>
+                    <span class="dash-skel" style="height: 16px; width: 64px;"></span>
+                  </div>
+                </div>
+              } @else if (taskError) {
+                <div class="dash-empty-box">
+                  <div class="dash-empty-box__text">
+                    <strong>Timer status unavailable</strong>
+                    <span>Retry loading tasks to view running timers.</span>
+                  </div>
+                </div>
+              } @else if (!activeTimers.length) {
+                <div class="dash-empty-box">
+                  <div class="dash-empty-box__text">
+                    <strong>No active timers</strong>
+                    <span>Running task timers will appear here in real time.</span>
+                  </div>
+                </div>
+              } @else {
+                <div class="dash-mini-list">
+                  @for (task of activeTimers.slice(0, 4); track task._id) {
+                    <div class="dash-mini-row dash-mini-row--static">
+                      <div class="dash-mini-row__lead">
+                        <span class="avatar">{{ taskInitials(task) }}<i aria-hidden="true"></i></span>
+                        <div class="dash-mini-row__main">
+                          <strong>{{ taskAssignee(task) }}</strong>
+                          <span>{{ taskProject(task) }}</span>
+                        </div>
+                      </div>
+                      <div class="timer-row__time">
+                        <strong>{{ elapsedTime(task) }}</strong>
+                        <small>Running</small>
+                      </div>
+                    </div>
+                  }
+                </div>
+              }
+            </article>
+
+            <article class="dash-panel">
+              <div class="dash-panel__head">
+                <div>
+                  <span class="dash-panel__kicker">Next Seven Days</span>
+                  <h2>Upcoming deadlines</h2>
+                </div>
+                <a routerLink="/app/operations/task-assignments" class="dash-view-all">View all →</a>
+              </div>
+
+              @if (taskLoading) {
+                <div class="dash-skel-rows">
+                  <div class="dash-skel-row">
+                    <div class="dash-skel-row__left">
+                      <span class="dash-skel" style="height: 13px; width: 60%;"></span>
+                      <span class="dash-skel" style="height: 10px; width: 42%;"></span>
+                    </div>
+                    <span class="dash-skel dash-skel--pill"></span>
+                  </div>
+                </div>
+              } @else if (!dueSoonTasks.length) {
+                <div class="dash-empty-box">
+                  <div class="dash-empty-box__text">
+                    <strong>No immediate deadlines</strong>
+                    <span>Nothing is due in the next seven days.</span>
+                  </div>
+                </div>
+              } @else {
+                <div class="dash-mini-list">
+                  @for (task of dueSoonTasks; track task._id) {
+                    <a routerLink="/app/operations/task-assignments" class="dash-mini-row">
+                      <div class="dash-mini-row__main">
+                        <strong>{{ task.title || 'Untitled task' }}</strong>
+                        <span>{{ taskProject(task) }} · {{ task.dueDate | date: 'd MMM y' }}</span>
+                      </div>
+                      <div class="dash-mini-row__right">
+                        <span
+                          class="dash-mini-row__badge"
+                          [class.dash-mini-row__badge--overdue]="deadlineBucket(task.dueDate) === 'overdue'"
+                          [class.dash-mini-row__badge--today]="deadlineBucket(task.dueDate) === 'today'"
+                          [class.dash-mini-row__badge--upcoming]="deadlineBucket(task.dueDate) === 'upcoming'"
+                        >
+                          {{
+                            deadlineBucket(task.dueDate) === 'overdue'
+                              ? 'Overdue'
+                              : deadlineBucket(task.dueDate) === 'today'
+                                ? 'Today'
+                                : 'Upcoming'
+                          }}
+                        </span>
+                        <span
+                          class="dash-mini-row__action"
+                          [class.is-urgent]="deadlineBucket(task.dueDate) === 'overdue'"
+                        >
+                          Open →
+                        </span>
+                      </div>
+                    </a>
+                  }
+                </div>
+              }
+            </article>
+          </div>
+        </section>
       }
 
       @if (!can('projects.view') && !can('taskAssignments.view')) {
-        <article class="dashboard-card dashboard-card--welcome">
-          <div class="state">
-            <span class="state__icon" aria-hidden="true">J</span>
-            <div>
+        <article class="dash-panel">
+          <div class="dash-empty-box">
+            <div class="dash-empty-box__text">
               <strong>Your workspace is ready</strong>
-              <p>Use the navigation menu to open the areas available to you.</p>
+              <span>Use the navigation menu to open the modules available to your role.</span>
             </div>
           </div>
         </article>
       }
     </div>
-
-    <aside class="dashboard-grid__side">
-      @if (can('taskAssignments.view')) {
-        <article class="dashboard-card timers-card">
-          <header class="card-header card-header--compact">
-            <div>
-              <p class="card-kicker">Live now</p>
-              <h2>Active timers</h2>
-            </div>
-            @if (activeTimers.length) {
-              <span class="live-label"><span></span>{{ activeTimers.length }} running</span>
-            }
-          </header>
-
-          @if (taskLoading) {
-            <div class="list-skeleton"><div class="skeleton skeleton--timer"></div></div>
-          } @else if (taskError) {
-            <div class="state state--small"><p>Timer status is unavailable.</p></div>
-          } @else if (!activeTimers.length) {
-            <div class="state state--small">
-              <span class="state__icon" aria-hidden="true">◷</span>
-              <div><strong>No active timers</strong><p>Running timers will appear here.</p></div>
-            </div>
-          } @else {
-            <div class="timer-list">
-              @for (task of activeTimers.slice(0, 4); track task._id) {
-                <div class="timer-row">
-                  <span class="avatar">{{ taskInitials(task) }}<i aria-hidden="true"></i></span>
-                  <span class="timer-row__person">
-                    <strong>{{ taskAssignee(task) }}</strong>
-                    <small>{{ taskProject(task) }}</small>
-                  </span>
-                  <span class="timer-row__time">
-                    <strong>{{ elapsedTime(task) }}</strong>
-                    <small>Running</small>
-                  </span>
-                </div>
-              }
-            </div>
-          }
-        </article>
-
-        <article class="dashboard-card deadlines-card">
-          <header class="card-header card-header--compact">
-            <div>
-              <p class="card-kicker">Next seven days</p>
-              <h2>Upcoming deadlines</h2>
-            </div>
-          </header>
-
-          @if (taskLoading) {
-            <div class="list-skeleton"><div class="skeleton skeleton--row"></div></div>
-          } @else if (!dueSoonTasks.length) {
-            <div class="state state--small">
-              <span class="state__icon state__icon--success" aria-hidden="true">✓</span>
-              <div><strong>No immediate deadlines</strong><p>Nothing is due in the next seven days.</p></div>
-            </div>
-          } @else {
-            <div class="deadline-list">
-              @for (task of dueSoonTasks; track task._id) {
-                <a routerLink="/app/operations/task-assignments" class="deadline-row">
-                  <time [class.is-overdue]="isOverdue(task.dueDate)">
-                    <strong>{{ task.dueDate | date: 'dd' }}</strong>
-                    <small>{{ task.dueDate | date: 'MMM' }}</small>
-                  </time>
-                  <span>
-                    <strong>{{ task.title || 'Untitled task' }}</strong>
-                    <small>{{ taskProject(task) }}</small>
-                  </span>
-                </a>
-              }
-            </div>
-          }
-        </article>
-      }
-    </aside>
-  </section>
+  }
 </main>
